@@ -940,9 +940,9 @@ function ouvrirLecteur(id, origine){
   let i=0, tout=false;
   const el=document.createElement("div"); el.id="lecteur"; el.className="lecteur"; el.setAttribute("role","dialog"); el.setAttribute("aria-modal","true"); el.setAttribute("aria-label","Recette : "+r.n);
   document.body.appendChild(el); document.body.classList.add("lecteur-ouvert");
-  const imageEtape=n=>{ const f=document.createElement("figure"); f.className="lecteur-image"; const src=(n>=0&&avecImg.includes(n+1))?("assets/etapes/"+((globalThis.FICHIERS_ETAPES&&FICHIERS_ETAPES[id+"-"+(n+1)])||(id+"-"+(n+1)+".webp"))):null;
+  const imageEtape=n=>{ const f=document.createElement("figure"); f.className="lecteur-image"; const prev=avecImg.filter(k=>k<=n+1), kk=n<0?(avecImg.length?Math.max(...avecImg):0):(prev.length?Math.max(...prev):(avecImg.length?Math.min(...avecImg):0)); const src=kk?("assets/etapes/"+((globalThis.FICHIERS_ETAPES&&FICHIERS_ETAPES[id+"-"+kk])||(id+"-"+kk+".webp"))):null;
     const dish=globalThis.DESSINS_PLATS&&DESSINS_PLATS[id];
-    const img=document.createElement("img"); img.alt=src?`Étape ${n+1} : ${r.n}`:`Visuel : ${r.n}`; img.width=1080; img.height=648; img.decoding="async"; img.src=src||dish||""; if(!src&&!dish)return f;
+    const img=document.createElement("img"); img.alt=src?`Étape ${kk} : ${r.n}`:`Visuel : ${r.n}`; img.width=1080; img.height=648; img.decoding="async"; img.src=src||dish||""; if(!src&&!dish)return f;
     img.addEventListener("error",()=>{ if(src&&dish&&img.src.indexOf(dish)<0){img.src=dish;img.alt="Visuel : "+r.n;} else f.remove(); }); f.appendChild(img); return f; };
   function dessiner(){
     el.textContent="";
