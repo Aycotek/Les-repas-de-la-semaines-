@@ -299,3 +299,24 @@ form.ajout input,.ajout select,.champ input[type=number],.champ select,.choix-aj
 .export-courses{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:.4rem 0 .2rem}
 .export-courses .statut{flex-basis:100%;margin:0}
 .zone-repli{width:100%;margin-top:8px;font:inherit;font-size:var(--t-xs);line-height:1.5;padding:8px;border:1px solid rgba(76,90,27,.35);border-radius:var(--r-m);background:#fff;color:var(--texte)}
+
+/* Fiche : infos à la demande */
+.boutons-fiche{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.boutons-fiche .petit{min-height:44px;flex:1 1 auto}
+.boutons-fiche .principal,.lecteur .principal{background:var(--bordeaux,#6b1d2c);color:#fff;border-color:transparent}
+.boutons-fiche .fav-detail{flex:0 0 52px;font-size:1.3rem}
+.panneau{margin:8px 0;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.55)}
+.panneau h3{margin-top:0}
+.lecteur{position:fixed;inset:0;z-index:100;background:var(--beige,#f5ede2);display:flex;flex-direction:column;overflow:hidden}
+.lecteur-tete{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid rgba(107,29,44,.14)}
+.lecteur-tete h2{margin:0;font-size:1.05rem}
+.lecteur-corps{flex:1;overflow:auto;padding:12px 16px}
+.lecteur-image{margin:0 0 12px}
+.lecteur-image img{display:block;width:100%;height:auto;aspect-ratio:5/3;object-fit:cover;border-radius:14px}
+.lecteur-compteur{margin:0 0 6px;font-weight:700;color:var(--olive,#4a5a1e)}
+.lecteur-texte{font-size:1.25rem;line-height:1.5;margin:0}
+.lecteur-liste{font-size:1.1rem;line-height:1.5;padding-left:1.3em}
+.lecteur-liste li{margin-bottom:10px}
+.lecteur-pied{display:flex;gap:8px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid rgba(107,29,44,.14)}
+.lecteur-pied .petit{flex:1;min-height:48px}
+body.lecteur-ouvert{overflow:hidden}
