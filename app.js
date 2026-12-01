@@ -837,8 +837,84 @@ document.addEventListener("click", e => {
     if (partageDisponible()) navigator.share({ title: "Liste de courses", text: res.texte }).catch(() => {});
   }
 });
+/* ---------- Aujourd'hui : plat du jour, journal, ajustement du soir ---------- */
+function cleJour(d=new Date()){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function cibleSauvee(){try{const c=JSON.parse(stockage.getItem("ns_cible")||"null");return c&&typeof c==="object"?c:null;}catch{return null;}}
+function journalDuJour(){try{const a=JSON.parse(stockage.getItem("ns_journal_"+cleJour())||"[]");return Array.isArray(a)?a.filter(e=>e&&typeof e.nom==="string"&&Number.isFinite(+e.kcal)).map(e=>({nom:e.nom.slice(0,80),kcal:Math.max(0,Math.min(5000,Math.round(+e.kcal)))})).slice(0,30):[];}catch{return [];}}
+function sauverJournal(l){return stockage.setItem("ns_journal_"+cleJour(),JSON.stringify(l));}
+let messageAuj="";
+function platDuJour(){
+  const auj=new Date();
+  if(lundiDe(auj).getTime()!==semaine.getTime())return null;
+  const id=plan[(auj.getDay()+6)%7];
+  return id?RECETTE_PAR_ID[id]:null;
+}
+function rendreAujourdhui(){
+  const el=$("#vue-aujourdhui"); if(!el||typeof AUJOURDHUI==="undefined")return;
+  const auj=new Date(), titre=auj.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
+  const c=cibleSauvee(), cible=c?AUJOURDHUI.besoinKcal(c):null;
+  const journal=journalDuJour(), mange=AUJOURDHUI.totalMange(journal);
+  const r=platDuJour();
+  let h=`<div class="carte"><h2>Aujourd'hui, ${esc(titre)}</h2>`;
+  if(!cible){
+    h+=`<p class="note">Pour adapter le repas du soir à ce que tu as déjà mangé, indique une fois tes repères. Ils restent sur cet appareil, rien n'est envoyé.</p>
+    <form id="formCible" class="champ">
+      <label for="cSexe">Sexe</label><select id="cSexe"><option value="femme"${c&&c.sexe==="femme"?" selected":""}>Femme</option><option value="homme"${c&&c.sexe==="homme"?" selected":""}>Homme</option></select>
+      <label for="cAge">Âge (ans)</label><input type="number" id="cAge" min="15" max="100" value="${c&&c.age||""}" required>
+      <label for="cPoids">Poids (kg)</label><input type="number" id="cPoids" min="30" max="250" value="${c&&c.poids||""}" required>
+      <label for="cTaille">Taille (cm)</label><input type="number" id="cTaille" min="120" max="230" value="${c&&c.taille||""}" required>
+      <label for="cAct">Activité</label><select id="cAct"><option value="sedentaire">Peu active (bureau, peu de sport)</option><option value="leger">Légère (1 à 3 séances par semaine)</option><option value="modere" selected>Modérée (3 à 5 séances)</option><option value="intense">Intense (sport quotidien)</option></select>
+      <button class="petit" type="submit">Enregistrer ma cible</button>
+    </form>
+    <p class="note" role="status" id="statutCible">${esc(messageAuj)}</p>`;
+  } else {
+    h+=`<p class="note">Cible du jour : <strong>${cible} kcal</strong> (estimation selon âge, poids, taille et activité ; elle ne remplace pas un avis médical). Déjà mangé : <strong>${mange} kcal</strong>. <button class="petit" data-act="changerCible">Modifier ma cible</button></p>`;
+  }
+  h+=`</div>`;
+  if(r){
+    const k=AUJOURDHUI.kcalRecette(r.ing,ING,4);
+    const adj=cible&&k?AUJOURDHUI.ajusterRepas(k,cible,mange,{sante:profil.sante}):null;
+    h+=`<div class="carte"><h2>Ce soir : ${esc(r.n)}</h2><p class="note">${k?"~"+Math.round(k.portion)+" kcal par portion prévue":"Calories non calculables pour ce plat."}</p>`;
+    if(adj){
+      h+=`<p role="status">${esc(adj.message)}</p>`;
+      if(adj.etat==="ajuste"||adj.etat==="juste"){
+        const lignes=r.ing.filter(([kk])=>ING[kk]&&ING[kk].rayon==="feculents").map(([kk,g])=>`<li>${esc(ING[kk].nom)} : ${Math.round(g/4)} g → <strong>${Math.round(g/4*adj.facteurFeculents)} g</strong> par personne</li>`).join("");
+        h+=`<ul>${lignes}</ul><p class="note">Repas après ajustement : environ ${adj.kcalApres} kcal par personne.</p>`;
+      }
+    } else if(!cible){ h+=`<p class="note">Indique ta cible ci-dessus pour voir l'ajustement.</p>`; }
+    h+=`<p><button class="petit" data-act="goSemaine">Voir la recette dans Semaine</button></p></div>`;
+  } else {
+    h+=`<div class="carte"><p class="note">Aucun repas prévu pour aujourd'hui dans la semaine affichée. Va dans Semaine et reviens à la semaine en cours pour voir le plat du jour.</p></div>`;
+  }
+  h+=`<div class="carte"><h2>Ce que j'ai mangé aujourd'hui</h2>
+    <ul class="liste-journal">${journal.map((e,i)=>`<li>${esc(e.nom)} : ${e.kcal} kcal <button class="petit" data-act="retireJournal" data-i="${i}" aria-label="Retirer ${esc(e.nom)}">Retirer</button></li>`).join("")||"<li class=\"note\">Rien d'ajouté pour l'instant.</li>"}</ul>
+    <form id="formJournal" class="champ">
+      <label for="jNom">Aliment ou repas</label><input type="text" id="jNom" maxlength="80" placeholder="3 croissants" required>
+      <label for="jKcal">Calories (kcal)</label><input type="number" id="jKcal" min="0" max="5000" placeholder="750" required>
+      <button class="petit" type="submit">Ajouter</button>
+    </form>
+    <p class="note">Les calories saisies sont celles que tu indiques, sans vérification. Le journal est gardé sur cet appareil pour la journée.</p></div>`;
+  el.innerHTML=h;
+}
+document.addEventListener("submit",e=>{
+  if(e.target.id==="formCible"){e.preventDefault();
+    const c={sexe:$("#cSexe").value,age:+$("#cAge").value,poids:+$("#cPoids").value,taille:+$("#cTaille").value,activite:$("#cAct").value};
+    if(AUJOURDHUI.besoinKcal(c)===null){messageAuj="Vérifie les valeurs : âge 15 à 100 ans, poids 30 à 250 kg, taille 120 à 230 cm.";rendreAujourdhui();return;}
+    stockage.setItem("ns_cible",JSON.stringify(c));messageAuj="";rendreAujourdhui();return;}
+  if(e.target.id==="formJournal"){e.preventDefault();
+    const nom=$("#jNom").value.trim().slice(0,80),kcal=Math.round(+$("#jKcal").value);
+    if(!nom||!Number.isFinite(kcal)||kcal<0||kcal>5000)return;
+    const l=journalDuJour();if(l.length>=30)return;l.push({nom,kcal});sauverJournal(l);rendreAujourdhui();}
+});
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button[data-act]");if(!b)return;
+  if(b.dataset.act==="retireJournal"){const l=journalDuJour();l.splice(+b.dataset.i,1);sauverJournal(l);rendreAujourdhui();}
+  if(b.dataset.act==="changerCible"){stockage.setItem("ns_cible_modif","1");const c=cibleSauvee();stockage.setItem("ns_cible","null");messageAuj="";rendreAujourdhui();if(c){const f=id=>document.getElementById(id);if(f("cAge"))f("cAge").value=c.age;if(f("cPoids"))f("cPoids").value=c.poids;if(f("cTaille"))f("cTaille").value=c.taille;if(f("cSexe"))f("cSexe").value=c.sexe;if(f("cAct"))f("cAct").value=c.activite;}}
+  if(b.dataset.act==="goSemaine")activerVue("semaine");
+});
+
 function rendreTout() {
- rendreSemaine(); rendreBilan(); rendreCourses(); rendreProfil();
+ rendreAujourdhui(); rendreSemaine(); rendreBilan(); rendreCourses(); rendreProfil();
  const total=idsComplets().reduce((t,id)=>t+coutRecette(RECETTE_PAR_ID[id])*profil.portionsParRecette/4,0)+coutComplements();
  $(".montant").textContent=eur(total);$(".montant").classList.toggle("ko",total>profil.budget);$(".montant").classList.toggle("ok",total<=profil.budget);
  $("#toggleComplements").addEventListener("click",()=>{stockage.setItem("ns_complements_"+cleSemaine(),complementsActifs()?"non":"oui");resetCoches();rendreTout();});
