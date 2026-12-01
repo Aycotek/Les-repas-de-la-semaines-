@@ -69,8 +69,7 @@ test('cartes : repliées par défaut, ouverture par le bouton +',()=>{a.rendreTo
   assert.ok(h.includes('aria-label="Détails :'));
   assert.ok(h.includes('>+</button>'));
   const m=h.match(/aria-controls="(det-[^"]+)"/); assert.ok(m); assert.ok(h.includes(`id="${m[1]}"`));
-  assert.ok(h.indexOf('repliable masque')<h.indexOf('Remplacer ce plat'));
-  assert.ok(h.indexOf('repliable masque')<h.indexOf('Préparation'));
+  assert.ok(h.indexOf('repliable masque')<h.indexOf('data-act="relancer"'));
   assert.ok(h.indexOf('repliable masque')<h.indexOf('· dîner'));
   const c=h.indexOf('class="carte repas'), r=h.indexOf('class="repliable masque"');
   const tete=h.slice(c,r);
@@ -106,8 +105,7 @@ test('cartes : repliées par défaut, ouverture par le bouton +',()=>{a.rendreTo
   assert.ok(h.includes('aria-label="Détails :'));
   assert.ok(h.includes('>+</button>'));
   const m=h.match(/aria-controls="(det-[^"]+)"/); assert.ok(m); assert.ok(h.includes(`id="${m[1]}"`));
-  assert.ok(h.indexOf('repliable masque')<h.indexOf('Remplacer ce plat'));
-  assert.ok(h.indexOf('repliable masque')<h.indexOf('Préparation'));
+  assert.ok(h.indexOf('repliable masque')<h.indexOf('data-act="relancer"'));
   assert.ok(h.indexOf('repliable masque')<h.indexOf('· dîner'));
   const c=h.indexOf('class="carte repas'), r=h.indexOf('class="repliable masque"');
   const tete=h.slice(c,r);
