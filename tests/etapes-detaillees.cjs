@@ -22,3 +22,18 @@ for(const [fichier,global_] of saisons){
   }
 }
 console.log(`etapes-detaillees OK : ${detaillees}/300 recettes détaillées (>=5 étapes), rappels portionnables présents.`);
+
+/* Images d'étapes : chaque image déclarée existe et correspond à une étape existante */
+{
+  const fs=require("fs"), path=require("path");
+  globalThis.IMAGES_ETAPES=undefined;
+  const ref=fs.readFileSync(path.join(__dirname,"..","data","references.js"),"utf8"); eval(ref);
+  const rec=[].concat(globalThis.RECIPES_HIVER||[],globalThis.RECIPES_PRINTEMPS||[],globalThis.RECIPES_ETE||[],globalThis.RECIPES_AUTOMNE||[],globalThis.RECIPES_ANNEE||[]);
+  let bad=[];
+  for(const [id,steps] of Object.entries(globalThis.IMAGES_ETAPES||{})){
+    const r=rec.find(x=>x.i===id);
+    for(const s of steps){ if(!r||s<1||s>r.et.length||!fs.existsSync(path.join(__dirname,"..","assets","etapes",`${id}-${s}.webp`))) bad.push(id+"-"+s); }
+  }
+  if(bad.length){ console.error("images d'étapes invalides : "+bad.join(", ")); process.exit(1); }
+  console.log("images-etapes OK : "+Object.values(globalThis.IMAGES_ETAPES||{}).reduce((a,v)=>a+v.length,0)+" images, toutes présentes");
+}
