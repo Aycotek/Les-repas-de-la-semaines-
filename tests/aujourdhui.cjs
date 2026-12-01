@@ -1,1 +1,33 @@
-
+const A = require("../aujourdhui.js");
+globalThis.window = globalThis;
+require("../data/ingredients.js");
+let ko = 0;
+const t = (nom, ok, info) => { console.log((ok ? "  ok - " : "  KO - ") + nom + (ok ? "" : " -> " + info)); if (!ok) ko++; };
+console.log("Aujourd'hui");
+t("besoin homme 30 ans 70 kg 175 cm modéré 2 560 (calcul à la main : 1648,75 x 1,55)", A.besoinKcal({sexe:"homme",age:30,poids:70,taille:175,activite:"modere"}) === 2560, A.besoinKcal({sexe:"homme",age:30,poids:70,taille:175,activite:"modere"}));
+t("besoin femme 30 ans 60 kg 165 cm sédentaire 1 580 (calcul à la main : 1320,25 x 1,2)", A.besoinKcal({sexe:"femme",age:30,poids:60,taille:165,activite:"sedentaire"}) === 1580, A.besoinKcal({sexe:"femme",age:30,poids:60,taille:165,activite:"sedentaire"}));
+t("données invalides => null", A.besoinKcal({sexe:"homme",age:5,poids:70,taille:175,activite:"modere"}) === null && A.besoinKcal({sexe:"homme",age:30,poids:70,taille:175,activite:"x"}) === null && A.besoinKcal(null) === null);
+t("cible bornée 1200-4000", A.besoinKcal({sexe:"femme",age:90,poids:35,taille:140,activite:"sedentaire"}) === 1200);
+t("journal : somme robuste", A.totalMange([{kcal:300},{kcal:"x"},{kcal:-5},null,{kcal:250}]) === 550);
+const ING = globalThis.INGREDIENTS;
+const rizPorc = A.kcalRecette([["riz_complet",280],["carotte",300],["filet_mignon_porc",600]].filter(([k])=>ING[k]), ING, 4);
+t("kcalRecette calcule portion et féculents", rizPorc && rizPorc.portion > 0 && rizPorc.feculents > 0 && rizPorc.feculents < rizPorc.portion, JSON.stringify(rizPorc));
+t("kcalRecette : valeur manquante => null", A.kcalRecette([["inconnu",100]], ING, 4) === null);
+const plat = {portion: 700, feculents: 300};
+let r = A.ajusterRepas(plat, 2000, 600);
+t("rentre dans la cible : inchangé", r.etat === "inchange" && r.facteurFeculents === 1, JSON.stringify(r));
+r = A.ajusterRepas(plat, 2000, 1500);
+t("après trois croissants : féculents réduits, jamais < 40 %", r.etat === "ajuste" ? (r.facteurFeculents >= 0.4 && r.facteurFeculents < 1 && r.kcalApres <= 500) : r.etat === "juste", JSON.stringify(r));
+r = A.ajusterRepas(plat, 2000, 1500);
+t("exemple chiffré : reste 500, besoin 200 => facteur 0,33 impossible => juste", r.etat === "juste" && r.facteurFeculents === 0.4, JSON.stringify(r));
+r = A.ajusterRepas(plat, 2000, 1400);
+t("reste 600, besoin 100 => facteur 0,67", r.etat === "ajuste" && Math.abs(r.facteurFeculents - 0.67) < 0.011 && Math.abs(r.kcalApres - 600) <= 2, JSON.stringify(r));
+r = A.ajusterRepas(plat, 2000, 1900);
+t("budget presque épuisé : pas de réduction extrême", r.etat === "budget" && r.facteurFeculents === 1, JSON.stringify(r));
+r = A.ajusterRepas(plat, 2000, 1500, {sante:["dt1"]});
+t("diabète de type 1 : aucun ajustement automatique", r.etat === "info" && r.facteurFeculents === 1 && /équipe soignante/.test(r.message), JSON.stringify(r));
+r = A.ajusterRepas(null, 2000, 0);
+t("plat non calculable : aucun ajustement", r.etat === "info" && r.facteurFeculents === 1);
+t("le facteur ne dépasse jamais 1", [0, 300, 900, 1300].every(d => A.ajusterRepas(plat, 2000, d).facteurFeculents <= 1));
+if (ko) { console.log("\n" + ko + " TEST(S) EN ÉCHEC"); process.exit(1); }
+console.log("aujourdhui OK");
