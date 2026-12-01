@@ -32,7 +32,7 @@ console.log(`etapes-detaillees OK : ${detaillees}/300 recettes détaillées (>=5
   let bad=[];
   for(const [id,steps] of Object.entries(globalThis.IMAGES_ETAPES||{})){
     const r=rec.find(x=>x.i===id);
-    for(const s of steps){ if(!r||s<1||s>r.et.length||!fs.existsSync(path.join(__dirname,"..","assets","etapes",`${id}-${s}.webp`))) bad.push(id+"-"+s); }
+    for(const s of steps){ if(!r||s<1||s>r.et.length||!fs.existsSync(path.join(__dirname,"..","assets","etapes",(globalThis.FICHIERS_ETAPES&&FICHIERS_ETAPES[`${id}-${s}`])||`${id}-${s}.webp`))) bad.push(id+"-"+s); }
   }
   if(bad.length){ console.error("images d'étapes invalides : "+bad.join(", ")); process.exit(1); }
   console.log("images-etapes OK : "+Object.values(globalThis.IMAGES_ETAPES||{}).reduce((a,v)=>a+v.length,0)+" images, toutes présentes");
