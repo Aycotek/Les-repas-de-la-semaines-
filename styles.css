@@ -350,5 +350,27 @@ html,body{max-width:100%;overflow-x:hidden}
 .lecteur-pied .retour{flex:0 0 64px;font-size:1.6rem}
 .lecteur-pied .principal{flex:1}
 .lecteur-lien{flex:0 0 auto;align-self:center;background:none;border:0;color:var(--bordeaux,#6b1d2c);text-decoration:underline;min-height:44px;padding:0 16px calc(8px + env(safe-area-inset-bottom));font-size:.95rem}
-.lecteur-corps{justify-content:center}
-.lecteur-texte{font-size:1.4rem}
+/* design v2 : un seul accent (bordeaux), neutres chauds, hiérarchie titre > méta > action */
+:root{--olive-remplace:var(--bordeaux)}
+.onglets button.actif{color:var(--bordeaux);box-shadow:inset 0 -3px 0 var(--bordeaux)}
+.semaine-nav span,.semaine-nav button,.pied a,.jour,th,.champ label,.rayon-titre{color:var(--bordeaux)}
+.rayon-titre{border-left-color:var(--bordeaux)}
+input[type=checkbox],input[type=radio]{accent-color:var(--bordeaux)}
+.barre>i{background:var(--bordeaux)}
+.badge,.badge.long{background:#f0e4d0;color:var(--bordeaux-nuit);border-radius:999px;font-weight:600}
+.repas .visuel{max-height:none;border-radius:0;background:#efe3cf}
+.repas .visuel img{filter:saturate(.92) sepia(.05)}
+.repas .corps{padding:16px 16px 14px}
+.repas-tete{align-items:flex-start}
+.repas-tete h2{font-size:1.3rem;line-height:1.2;color:var(--bordeaux-nuit);letter-spacing:-.005em}
+.puces-info{display:flex;flex-wrap:wrap;gap:2px 0;margin:6px 0 14px}
+.puces-info .badge{background:none;padding:0;border-radius:0;color:var(--doux);font-size:.9rem;font-weight:500}
+.puces-info .badge+.badge::before{content:"\00b7";margin:0 8px;color:var(--doux)}
+.boutons-fiche{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 12px}
+.boutons-fiche .principal{order:1;flex:1 1 calc(100% - 66px);min-height:52px;font-size:1.05rem;border-radius:14px}
+.boutons-fiche .fav-detail{order:2;flex:0 0 56px;min-height:52px;border-radius:14px;border:1px solid rgba(107,29,44,.25);background:#fff;color:var(--bordeaux)}
+.boutons-fiche .petit:not(.principal):not(.fav-detail){order:3;flex:1 1 0;min-height:44px;border:0;background:rgba(107,29,44,.07);color:var(--bordeaux);border-radius:12px;font-weight:600;padding:8px 6px}
+button.petit{color:var(--bordeaux);border-color:rgba(107,29,44,.3)}
+.anneau .btn-plus,.anneau-neutre .btn-plus{background:#fff;color:var(--bordeaux);border:1px solid rgba(107,29,44,.3);width:44px;height:44px;border-radius:50%}
+.bandeau-budget{background:#fffaf2}
+.panneau{background:#f7efe1;border-radius:12px}
