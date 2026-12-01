@@ -479,22 +479,25 @@ function rendreSemaine() {
       ${anneauPlat(id).court==="données disponibles" ? `<p class="statut-composition sr-only" id="stat-${id}">${esc(anneauPlat(id).titre)}</p>` : `<p class="note statut-composition" id="stat-${id}">${esc(anneauPlat(id).titre)}</p>`}
       ${conflit ? `<p class="alerte-carte" role="alert">Ne convient plus à tes choix : génère la semaine pour le remplacer.</p>` : ""}
       <div class="repliable masque" id="det-${id}">
-      <p class="jour">${dateDiner.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"short"})} · dîner</p>
-      <p><button class="petit fav-detail" type="button" data-act="favori" data-recette="${id}" aria-pressed="${estFavori(id)}">${estFavori(id)?"★ Favori — retirer de mes favoris":"☆ Ajouter à mes favoris"}</button></p>
       <div class="puces-info"><span class="badge">${TYPE_LABEL[r.t] || r.t}</span>
       <span class="badge ${long?"long":""}">${r.i==="a33"?"Durée selon les saucisses":r.i==="h44"?"Durée selon la poitrine":tps+" min"}</span><span class="badge">${kcalPortionTexte(r)}</span><span class="badge">~${eur(coutRecette(r)*profil.portionsParRecette/4)}</span></div>
-      ${al.c.length ? `<p class="meta allerg">Contient : ${al.c.map(nomAl).join(", ")}</p>` : ""}
-      <div class="meta">${r.i==="a33"?"Prépa 15 min · durée totale selon les saucisses utilisées":r.i==="h44"?"Prépa 15 min · durée totale selon la poitrine choisie":`Prépa ${r.p} min · cuisson ${r.c} min`} · ${profil.portionsParRecette} portions au total · ${profil.portionsParRecette<profil.personnes.length?`Pas assez de portions pour un dîner complet de ${profil.personnes.length} personnes, sans compter les restes`:profil.portionsParRecette<2*profil.personnes.length?`Après un dîner de ${profil.personnes.length} portions, ${Math.max(0,profil.portionsParRecette-profil.personnes.length)} portion(s) restante(s) : pas assez pour le déjeuner de tout le foyer`:`restes : déjeuner du ${dateRestes.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"short"})}`}</div>
-      ${manque.length ? `<div class="alternatives">Matériel manquant : ${manque.map(m => m + " → alternative : " + (ALT_MATERIEL[m] || "adapter")).join(" ; ")}</div>` : ""}
-      <div class="actions">
-        <button class="petit" data-act="relancer" data-idx="${idx}">Remplacer ce plat</button>
+      <div class="boutons-fiche" role="group" aria-label="Actions de la fiche">
+        <button class="petit principal" type="button" data-act="recette" data-recette="${id}">Recette</button>
+        <button class="petit" type="button" data-act="panneau" data-p="ing-${id}" aria-expanded="false">Ingrédients</button>
+        <button class="petit" type="button" data-act="panneau" data-p="info-${id}" aria-expanded="false">Infos</button>
+        <button class="petit" type="button" data-act="relancer" data-idx="${idx}">Remplacer</button>
+        <button class="petit fav-detail" type="button" data-act="favori" data-recette="${id}" aria-pressed="${estFavori(id)}" aria-label="${estFavori(id)?"Retirer de mes favoris":"Ajouter à mes favoris"}">${estFavori(id)?"★":"☆"}</button>
       </div>
-      <div class="detail">
-        ${(al.c.length||al.p.length) ? `<p class="note"><strong>Allergènes (liste UE) :</strong> ${al.c.length?"contient "+al.c.map(nomAl).join(", "):"aucun certain"}${al.p.length?" · possible selon les marques (produits transformés, à vérifier sur l'étiquette) : "+al.p.map(nomAl).join(", "):""}. Traces et contamination croisée non couvertes.</p>` : `<p class="note">Aucun allergène UE identifié dans les ingrédients du catalogue (traces et produits industriels non vérifiables).</p>`}
+      <div class="panneau masque" id="ing-${id}">
         <h3>Ingrédients (${profil.portionsParRecette} portions)</h3>
         <ul>${r.ing.map(([k, g]) => { const ing = ING[k]; return ing ? `<li>${ing.nom} — ${esc(quantiteIngredient(k,g * profil.portionsParRecette / 4))}${ACHATS[k]?`<small class="note note-achat">${esc(noteAchat(k))}</small>`:""}</li>` : ""; }).join("")}</ul>
-        <p class="note">~${eur(coutRecette(r)*profil.portionsParRecette/4)} pour la recette · ${kcalPortionTexte(r)} (estimation, données partielles possibles). Ces valeurs ne prouvent pas que ce plat convient à un besoin médical.</p><p class="note">Correspondances CIQUAL approximatives ou absentes (non chiffrées si absentes) : ${r.ing.filter(([k])=>ING[k].correspondance!=="directe").map(([k])=>esc(ING[k].nom)).join(", ")||"aucune signalée"}. Les calculs utilisent les poids comestibles. Quand un rendement est indiqué, le poids à acheter avec os ou coquilles est affiché séparément. Rendements estimés et pertes de cuisson non modélisées ; certains produits entiers du catalogue restent approximatifs.</p><h3>Préparation</h3>
-        <ul>${(r.et || []).map(e => `<li>${esc(etapeAffichee(r,e))}</li>`).join("")}</ul>
+      </div>
+      <div class="panneau masque" id="info-${id}">
+      <p class="jour">${dateDiner.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"short"})} · dîner</p>
+      <div class="meta">${r.i==="a33"?"Prépa 15 min · durée totale selon les saucisses utilisées":r.i==="h44"?"Prépa 15 min · durée totale selon la poitrine choisie":`Prépa ${r.p} min · cuisson ${r.c} min`} · ${profil.portionsParRecette} portions au total · ${profil.portionsParRecette<profil.personnes.length?`Pas assez de portions pour un dîner complet de ${profil.personnes.length} personnes, sans compter les restes`:profil.portionsParRecette<2*profil.personnes.length?`Après un dîner de ${profil.personnes.length} portions, ${Math.max(0,profil.portionsParRecette-profil.personnes.length)} portion(s) restante(s) : pas assez pour le déjeuner de tout le foyer`:`restes : déjeuner du ${dateRestes.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"short"})}`}</div>
+      ${manque.length ? `<div class="alternatives">Matériel manquant : ${manque.map(m => m + " → alternative : " + (ALT_MATERIEL[m] || "adapter")).join(" ; ")}</div>` : ""}
+        ${(al.c.length||al.p.length) ? `<p class="note"><strong>Allergènes (liste UE) :</strong> ${al.c.length?"contient "+al.c.map(nomAl).join(", "):"aucun certain"}${al.p.length?" · possible selon les marques (produits transformés, à vérifier sur l'étiquette) : "+al.p.map(nomAl).join(", "):""}. Traces et contamination croisée non couvertes.</p>` : `<p class="note">Aucun allergène UE identifié dans les ingrédients du catalogue (traces et produits industriels non vérifiables).</p>`}
+        <p class="note">~${eur(coutRecette(r)*profil.portionsParRecette/4)} pour la recette · ${kcalPortionTexte(r)} (estimation, données partielles possibles). Ces valeurs ne prouvent pas que ce plat convient à un besoin médical.</p><p class="note">Correspondances CIQUAL approximatives ou absentes (non chiffrées si absentes) : ${r.ing.filter(([k])=>ING[k].correspondance!=="directe").map(([k])=>esc(ING[k].nom)).join(", ")||"aucune signalée"}. Les calculs utilisent les poids comestibles. Quand un rendement est indiqué, le poids à acheter avec os ou coquilles est affiché séparément. Rendements estimés et pertes de cuisson non modélisées ; certains produits entiers du catalogue restent approximatifs.</p>
       </div>
       </div>
       </div>
@@ -794,6 +797,8 @@ document.addEventListener("click", e => {
     if(carte){ const detail=carte.querySelector('[data-act="detail"]'); if(detail.getAttribute("aria-expanded")==="false")detail.click(); carte.querySelector('[data-act="favori"]').focus(); }
     return;
   }
+  if (b.dataset.act === "panneau") { const p=document.getElementById(b.dataset.p); if(p){ p.classList.toggle("masque"); b.setAttribute("aria-expanded", String(!p.classList.contains("masque"))); } return; }
+  if (b.dataset.act === "recette") { ouvrirLecteur(b.dataset.recette, b); return; }
   if (b.dataset.act === "detail") { const d = b.closest(".carte").querySelector(".repliable"); d.classList.toggle("masque"); const ouvert = !d.classList.contains("masque"); b.setAttribute("aria-expanded", String(ouvert)); b.setAttribute("aria-label", (ouvert ? "Masquer : " : "Détails : ") + (b.dataset.nom || "")); b.textContent = ouvert ? "−" : "+"; }
   if (b.dataset.act === "relancer") {
     resetCoches(); memoriserPlan();
@@ -912,6 +917,49 @@ document.addEventListener("click",e=>{
   if(b.dataset.act==="changerCible"){stockage.setItem("ns_cible_modif","1");const c=cibleSauvee();stockage.setItem("ns_cible","null");messageAuj="";rendreAujourdhui();if(c){const f=id=>document.getElementById(id);if(f("cAge"))f("cAge").value=c.age;if(f("cPoids"))f("cPoids").value=c.poids;if(f("cTaille"))f("cTaille").value=c.taille;if(f("cSexe"))f("cSexe").value=c.sexe;if(f("cAct"))f("cAct").value=c.activite;}}
   if(b.dataset.act==="goSemaine")activerVue("semaine");
 });
+
+
+/* ---------- Lecteur de recette : une étape à la fois, image si disponible ---------- */
+let lecteurOrigine=null;
+function fermerLecteur(){ const l=document.getElementById("lecteur"); if(l)l.remove(); document.body.classList.remove("lecteur-ouvert"); if(lecteurOrigine&&document.contains(lecteurOrigine))lecteurOrigine.focus(); lecteurOrigine=null; }
+function ouvrirLecteur(id, origine){
+  const r=RECETTE_PAR_ID[id]; if(!r)return;
+  fermerLecteur(); lecteurOrigine=origine||null;
+  const etapes=(r.et||[]).map(e=>etapeAffichee(r,e));
+  const nImg=(globalThis.IMAGES_ETAPES&&IMAGES_ETAPES[id])||0;
+  let i=0, tout=false;
+  const el=document.createElement("div"); el.id="lecteur"; el.className="lecteur"; el.setAttribute("role","dialog"); el.setAttribute("aria-modal","true"); el.setAttribute("aria-label","Recette : "+r.n);
+  document.body.appendChild(el); document.body.classList.add("lecteur-ouvert");
+  const imageEtape=n=>{ const f=document.createElement("figure"); f.className="lecteur-image"; const src=(n>=0&&n<nImg)?`assets/etapes/${id}-${n+1}.webp`:null;
+    const dish=globalThis.DESSINS_PLATS&&DESSINS_PLATS[id];
+    const img=document.createElement("img"); img.alt=src?`Étape ${n+1} : ${r.n}`:`Visuel : ${r.n}`; img.width=1080; img.height=648; img.decoding="async"; img.src=src||dish||""; if(!src&&!dish)return f;
+    img.addEventListener("error",()=>{ if(src&&dish&&img.src.indexOf(dish)<0){img.src=dish;img.alt="Visuel : "+r.n;} else f.remove(); }); f.appendChild(img); return f; };
+  function dessiner(){
+    el.textContent="";
+    const tete=document.createElement("div"); tete.className="lecteur-tete";
+    const t=document.createElement("h2"); t.textContent=r.n;
+    const x=document.createElement("button"); x.type="button"; x.className="petit"; x.textContent="Fermer"; x.addEventListener("click",fermerLecteur);
+    tete.append(t,x); el.appendChild(tete);
+    const corps=document.createElement("div"); corps.className="lecteur-corps"; el.appendChild(corps);
+    if(!etapes.length){ const p=document.createElement("p"); p.textContent="Cette recette n'a pas encore d'étapes détaillées."; corps.appendChild(p); return; }
+    if(tout){
+      corps.appendChild(imageEtape(-1));
+      const ol=document.createElement("ol"); ol.className="lecteur-liste"; etapes.forEach(e=>{const li=document.createElement("li"); li.textContent=e; ol.appendChild(li);}); corps.appendChild(ol);
+    } else {
+      corps.appendChild(imageEtape(i));
+      const c=document.createElement("p"); c.className="lecteur-compteur"; c.textContent=`Étape ${i+1} sur ${etapes.length}`; corps.appendChild(c);
+      const p=document.createElement("p"); p.className="lecteur-texte"; p.textContent=etapes[i]; corps.appendChild(p);
+    }
+    const pied=document.createElement("div"); pied.className="lecteur-pied";
+    const mk=(txt,fn,cls,dis)=>{const b=document.createElement("button"); b.type="button"; b.className="petit "+(cls||""); b.textContent=txt; b.disabled=!!dis; b.addEventListener("click",fn); return b;};
+    if(!tout){ pied.append(mk("Précédent",()=>{i=Math.max(0,i-1);dessiner();},"",i===0), mk(i===etapes.length-1?"Terminé":"Suivant",()=>{ if(i===etapes.length-1)fermerLecteur(); else {i++;dessiner();} },"principal")); }
+    pied.appendChild(mk(tout?"Pas à pas":"Tout voir",()=>{tout=!tout;dessiner();}));
+    el.appendChild(pied);
+    const prem=el.querySelector(".lecteur-pied .principal")||x; prem.focus();
+  }
+  dessiner();
+}
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&document.getElementById("lecteur"))fermerLecteur(); });
 
 function rendreTout() {
  rendreAujourdhui(); rendreSemaine(); rendreBilan(); rendreCourses(); rendreProfil();
