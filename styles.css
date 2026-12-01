@@ -350,3 +350,5 @@ html,body{max-width:100%;overflow-x:hidden}
 .lecteur-pied .retour{flex:0 0 64px;font-size:1.6rem}
 .lecteur-pied .principal{flex:1}
 .lecteur-lien{flex:0 0 auto;align-self:center;background:none;border:0;color:var(--bordeaux,#6b1d2c);text-decoration:underline;min-height:44px;padding:0 16px calc(8px + env(safe-area-inset-bottom));font-size:.95rem}
+.lecteur-corps{justify-content:center}
+.lecteur-texte{font-size:1.4rem}
