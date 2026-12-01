@@ -51,3 +51,6 @@ globalThis.REFERENCES = {
     }
   }
 };
+
+/* Images d'étapes : id de recette -> nombre d'images disponibles (fichiers assets/etapes/<id>-<n>.webp, n à partir de 1). Vide tant qu'aucune image n'est publiée. */
+globalThis.IMAGES_ETAPES = globalThis.IMAGES_ETAPES || {};
