@@ -552,7 +552,7 @@ function rendreBilan() {
   const kN = NUTRIMENTS.find(n=>n[0]==="energie")||NUTRIMENTS[0];
   const prot = NUTRIMENTS.find(n=>n[1]==="Protéines");
   const protPct = prot && !absents[prot[0]] && prot[3] ? Math.round(tot[prot[0]]/profil.personnes.length/rnp[prot[3]]*100) : null;
-  const statsBilan = `<div class="stat"><b>${absents[kN[0]]?"—":fmt(tot[kN[0]]/profil.personnes.length,kN[2])}</b><span>Énergie / pers.</span></div>`
+  const statsBilan = `<div class="stat"><b>${absents[kN[0]]?"—":fmt(tot[kN[0]]/profil.personnes.length,kN[2])}</b><span>Énergie / pers. sur la semaine</span></div>`
     + (protPct===null?"":`<div class="stat"><b>${protPct} %</b><span>Protéines (repère hebdo)</span></div>`)
     + `<div class="stat"><b>${eur(budget)}</b><span>Budget estimé</span></div>`
     + `<div class="stat ${bas.length?"alerte":""}"><b>${bas.length}</b><span>Nutriment(s) sous 50 %</span></div>`;
