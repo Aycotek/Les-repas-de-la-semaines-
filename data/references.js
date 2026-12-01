@@ -53,4 +53,4 @@ globalThis.REFERENCES = {
 };
 
 /* Images d'étapes : id de recette -> nombre d'images disponibles (fichiers assets/etapes/<id>-<n>.webp, n à partir de 1). Vide tant qu'aucune image n'est publiée. */
-globalThis.IMAGES_ETAPES = globalThis.IMAGES_ETAPES || {};
+globalThis.IMAGES_ETAPES = {"a01":[3,7],"a04":[4,6],"a06":[5],"a07":[4,5],"a09":[4],"a10":[5],"a12":[4,5],"a15":[3,4],"a17":[5],"a18":[4,5],"a20":[4],"a23":[2,4,5],"a24":[1,2,5,6],"a25":[3,4],"a26":[1,2,3,5,6],"a27":[2,4],"a28":[6],"a29":[5],"a30":[4,6],"a32":[4,5,6],"a33":[3],"a35":[6],"a36":[2,4],"a37":[2],"a40":[4,5],"a41":[3,6],"a42":[4,5],"a46":[4,5],"a49":[2,3,4],"a50":[4],"a52":[2,4,5],"a53":[4],"a55":[4,6]};
