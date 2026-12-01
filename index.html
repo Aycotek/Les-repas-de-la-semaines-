@@ -24,13 +24,15 @@
   </div>
 </header>
 <nav class="onglets" role="tablist">
-  <button data-vue="semaine" class="actif" role="tab">Semaine</button>
+  <button data-vue="aujourdhui" class="actif" role="tab">Aujourd'hui</button>
+  <button data-vue="semaine" role="tab">Semaine</button>
   <button data-vue="bilan" role="tab">Bilan</button>
   <button data-vue="courses" role="tab">Courses</button>
   <button data-vue="profil" role="tab">Foyer</button>
 </nav>
 <main>
-  <section id="vue-semaine" class="vue actif"></section>
+  <section id="vue-aujourdhui" class="vue actif"></section>
+  <section id="vue-semaine" class="vue"></section>
   <section id="vue-bilan" class="vue"></section>
   <section id="vue-courses" class="vue"></section>
   <section id="vue-profil" class="vue"></section>
@@ -61,6 +63,7 @@
 <script src="dessins.js"></script>
 <script src="illustrations.js"></script>
 <script src="equilibre.js"></script>
+<script src="aujourdhui.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
