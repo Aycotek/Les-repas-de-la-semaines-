@@ -948,9 +948,11 @@ function ouvrirLecteur(id, origine){
     el.textContent="";
     const tete=document.createElement("div"); tete.className="lecteur-tete";
     const t=document.createElement("h2"); t.textContent=r.n;
-    const x=document.createElement("button"); x.type="button"; x.className="petit"; x.textContent="Fermer"; x.addEventListener("click",fermerLecteur);
+    const x=document.createElement("button"); x.type="button"; x.className="lecteur-x"; x.setAttribute("aria-label","Fermer la recette"); x.textContent="\u2715"; x.addEventListener("click",fermerLecteur);
     tete.append(t,x); el.appendChild(tete);
+    if(etapes.length&&!tout){ const pg=document.createElement("div"); pg.className="lecteur-prog"; pg.setAttribute("role","progressbar"); pg.setAttribute("aria-valuemin","1"); pg.setAttribute("aria-valuemax",String(etapes.length)); pg.setAttribute("aria-valuenow",String(i+1)); for(let k=0;k<etapes.length;k++){const d=document.createElement("i"); if(k<=i)d.className="fait"; pg.appendChild(d);} el.appendChild(pg); }
     const corps=document.createElement("div"); corps.className="lecteur-corps"; el.appendChild(corps);
+    if(!tout){ let x0=null,y0=null; corps.addEventListener("touchstart",e=>{const t=e.changedTouches[0]; x0=t.clientX; y0=t.clientY;},{passive:true}); corps.addEventListener("touchend",e=>{ if(x0===null)return; const t=e.changedTouches[0], dx=t.clientX-x0, dy=t.clientY-y0; x0=null; if(Math.abs(dx)>50&&Math.abs(dx)>1.5*Math.abs(dy)){ if(dx<0&&i<etapes.length-1){i++;dessiner();} else if(dx>0&&i>0){i--;dessiner();} } },{passive:true}); }
     if(!etapes.length){ const p=document.createElement("p"); p.textContent="Cette recette n'a pas encore d'étapes détaillées."; corps.appendChild(p); return; }
     if(tout){
       corps.appendChild(imageEtape(-1));
@@ -962,8 +964,8 @@ function ouvrirLecteur(id, origine){
     }
     const pied=document.createElement("div"); pied.className="lecteur-pied";
     const mk=(txt,fn,cls,dis)=>{const b=document.createElement("button"); b.type="button"; b.className="petit "+(cls||""); b.textContent=txt; b.disabled=!!dis; b.addEventListener("click",fn); return b;};
-    if(!tout){ pied.append(mk("Précédent",()=>{i=Math.max(0,i-1);dessiner();},"",i===0), mk(i===etapes.length-1?"Terminé":"Suivant",()=>{ if(i===etapes.length-1)fermerLecteur(); else {i++;dessiner();} },"principal")); }
-    pied.appendChild(mk(tout?"Pas à pas":"Tout voir",()=>{tout=!tout;dessiner();}));
+    if(!tout){ pied.append(mk("\u2039",()=>{i=Math.max(0,i-1);dessiner();},"retour",i===0), mk(i===etapes.length-1?"Terminé":"Étape suivante",()=>{ if(i===etapes.length-1)fermerLecteur(); else {i++;dessiner();} },"principal")); const lien=mk("Voir toutes les étapes",()=>{tout=true;dessiner();},"lien"); el.appendChild(pied); pied.after(lien); lien.className="lecteur-lien"; const prem0=el.querySelector(".lecteur-pied .principal"); if(prem0)prem0.focus(); return; }
+    pied.appendChild(mk("Une étape à la fois",()=>{tout=false;dessiner();},"principal"));
     el.appendChild(pied);
     const prem=el.querySelector(".lecteur-pied .principal")||x; prem.focus();
   }
