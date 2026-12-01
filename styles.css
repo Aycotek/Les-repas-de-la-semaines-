@@ -320,3 +320,12 @@ form.ajout input,.ajout select,.champ input[type=number],.champ select,.choix-aj
 .lecteur-pied{display:flex;gap:8px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid rgba(107,29,44,.14)}
 .lecteur-pied .petit{flex:1;min-height:48px}
 body.lecteur-ouvert{overflow:hidden}
+.stats-bilan{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.stat{border:1px solid var(--bord);border-radius:14px;background:rgba(255,255,255,.7);padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stat b{font-size:1.25rem;color:var(--bordeaux);font-family:inherit}
+.stat span{font-size:.74rem;color:var(--doux);line-height:1.25}
+.stat.alerte{background:#f4efe0;border-color:rgba(138,75,0,.35)}
+details.info-achat{display:inline-block;margin-left:6px;vertical-align:middle}
+details.info-achat summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;border:1px solid var(--bord);color:var(--bordeaux);font-size:.78rem;font-weight:700;background:rgba(255,255,255,.7)}
+details.info-achat summary::-webkit-details-marker{display:none}
+details.info-achat[open]{display:block;margin:4px 0 0}
