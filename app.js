@@ -490,7 +490,7 @@ function rendreSemaine() {
       </div>
       <div class="panneau masque" id="ing-${id}">
         <h3>Ingrédients (${profil.portionsParRecette} portions)</h3>
-        <ul>${r.ing.map(([k, g]) => { const ing = ING[k]; return ing ? `<li>${ing.nom} — ${esc(quantiteIngredient(k,g * profil.portionsParRecette / 4))}${ACHATS[k]?`<small class="note note-achat">${esc(noteAchat(k))}</small>`:""}</li>` : ""; }).join("")}</ul>
+        <ul>${r.ing.map(([k, g]) => { const ing = ING[k]; return ing ? `<li>${ing.nom} — ${esc(quantiteIngredient(k,g * profil.portionsParRecette / 4))}${ACHATS[k]?`<details class="info-achat"><summary aria-label="Précision d'achat">i</summary><small class="note note-achat">${esc(noteAchat(k))}</small></details>`:""}</li>` : ""; }).join("")}</ul>
       </div>
       <div class="panneau masque" id="info-${id}">
       <p class="jour">${dateDiner.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"short"})} · dîner</p>
@@ -548,19 +548,29 @@ function rendreBilan() {
     return `<tr><td>${nom}${absents[cle]?`<small class="incomplet">Non calculable : ${absents[cle]} valeur(s) absente(s)</small>`:""}</td><td>${parPers===null?"non calculable":fmt(parPers, unite)}</td><td>${pct===null?"":`<div class="barre"><i style="width:${Math.min(pct,100)}%"></i></div>`}</td><td>${pct===null?"Sans repère unique":pct+" %"}</td></tr>`;
   }).join("");
   const bas = NUTRIMENTS.filter(([cle,,,refCle])=>refCle && !absents[cle] && tot[cle]/profil.personnes.length/rnp[refCle]<0.5).map(([,nom])=>nom);
+  const nrj = absents.energie ? null : tot.energie / profil.personnes.length;
+  const kN = NUTRIMENTS.find(n=>n[0]==="energie")||NUTRIMENTS[0];
+  const prot = NUTRIMENTS.find(n=>n[1]==="Protéines");
+  const protPct = prot && !absents[prot[0]] && prot[3] ? Math.round(tot[prot[0]]/profil.personnes.length/rnp[prot[3]]*100) : null;
+  const statsBilan = `<div class="stat"><b>${absents[kN[0]]?"—":fmt(tot[kN[0]]/profil.personnes.length,kN[2])}</b><span>Énergie / pers.</span></div>`
+    + (protPct===null?"":`<div class="stat"><b>${protPct} %</b><span>Protéines (repère hebdo)</span></div>`)
+    + `<div class="stat"><b>${eur(budget)}</b><span>Budget estimé</span></div>`
+    + `<div class="stat ${bas.length?"alerte":""}"><b>${bas.length}</b><span>Nutriment(s) sous 50 %</span></div>`;
   const repere = (ok, txt) => `<li class="${ok ? "ok" : "ko"}">${ok ? "✓" : "✗"} ${txt}</li>`;
   $("#vue-bilan").innerHTML = `<div class="carte">
     <h2>Bilan de la semaine (repas planifiés)</h2>
-    <p class="note perimetre"><strong>Bilan partiel</strong> : dîners et restes au déjeuner uniquement — ${idsComplets().length * profil.portionsParRecette / profil.personnes.length} portions/personne, ajouts inclus. ${complementsActifs()?"Fruits, yaourts et amandes sélectionnés inclus.":"Fruits et laitages hors plats non inclus sans sélection des compléments."} ${profil.portionsParRecette<2*profil.personnes.length?"Les portions choisies ne suffisent pas à un dîner et un déjeuner complet par personne ; les apports suivent les quantités prévues.":""}</p>
+    <p class="note perimetre"><strong>Bilan partiel</strong> : dîners et restes, ${idsComplets().length * profil.portionsParRecette / profil.personnes.length} portions/personne. Estimations indicatives, pas un avis médical.</p>
+    <div class="stats-bilan">${statsBilan}</div>
     <details class="plus"><summary>À lire avant d'utiliser ce bilan</summary><ul>
+      <li>${complementsActifs()?"Fruits, yaourts et amandes sélectionnés inclus.":"Fruits et laitages hors plats non inclus sans sélection des compléments."} ${profil.portionsParRecette<2*profil.personnes.length?"Les portions choisies ne suffisent pas à un dîner et un déjeuner complet par personne ; les apports suivent les quantités prévues.":""}</li>
       <li><strong>Lecture des % :</strong> part du repère hebdomadaire complet (7 jours) ; 100 % n'est pas l'objectif. Autres repas non mesurés : ni apport total ni conclusion de carence évaluables ici. Données manquantes jamais comptées à zéro.</li>
       <li><strong>Données absentes :</strong> ${manquants} valeur(s) nutriment absente(s) de la table CIQUAL pour ces ingrédients : non comptées, jamais estimées à 0. Un bilan incomplet ne permet pas de conclure à une carence.</li>
       <li><strong>Approximations :</strong> certains ingrédients sont approchés par un aliment voisin (le détail des plats le signale), états cru/cuit variables. Cellules « traces » ou « &lt; X » de la base CIQUAL 2020 estimées (moitié de borne ou zéro, convention documentée dans SOURCES.md) sans distinction visuelle. Biais connu : pertes de cuisson non modélisées — calories des viandes grillées ou rôties et vitamines C et B9 plutôt surestimées.</li>
       <li><strong>Repères :</strong> références ANSES adultes moyennes (profil type, pas un avis médical). Fer : hypothèse femme à pertes menstruelles élevées (16 mg/j), pas une valeur universelle.</li>
+    <li><strong>Vitamine E :</strong> repères actualisés 10 mg/j homme / 9 mg/j femme (ANSES). Cela change le dénominateur, pas les apports du menu.</li>
     </ul></details>
-    ${bas.length?`<p class="note-info"><strong>${bas.join(", ")}</strong> : sous la moitié du repère hebdo complet, sur ces seuls repas.</p>`:`<p class="note">Aucun nutriment sous 50 % du repère hebdo complet sur ces repas.</p>`}
-    <div class="table-wrap"><table><caption class="cadre-pct">% calculés sur ces seuls repas mesurés, contre le repère hebdo complet — 100 % n'est pas l'objectif.</caption><tr><th>Nutriment</th><th>Par personne / semaine</th><th></th><th>% repère hebdo complet</th></tr>${lignes}</table></div>
-    <p class="note">Vitamine E : repères actualisés 10 mg/j homme / 9 mg/j femme (ANSES). Cela change le dénominateur, pas les apports du menu.</p>
+    ${bas.length?`<p class="note-info"><strong>${bas.join(", ")}</strong> : sous 50 % du repère, sur ces seuls repas.</p>`:`<p class="note">Aucun nutriment sous 50 % du repère hebdo complet sur ces repas.</p>`}
+    <details class="plus"><summary>Détail par nutriment</summary><div class="table-wrap"><table><caption class="cadre-pct">% calculés sur ces seuls repas mesurés, contre le repère hebdo complet — 100 % n'est pas l'objectif.</caption><tr><th>Nutriment</th><th>Par personne / semaine</th><th></th><th>% repère hebdo complet</th></tr>${lignes}</table></div></details>
     </div>
     <div class="carte"><details class="plus"><summary>Repères PNNS pour toute la journée</summary><p class="note">Repères adultes pour l’ensemble de la journée, pas seulement les dîners. L’app ne mesure pas encore toutes ces familles en portions standard.</p><ul class="pyramide"><li><strong>À augmenter :</strong> fruits et légumes (au moins 5 portions/jour), légumes secs (au moins 2 fois/semaine), petite poignée de fruits à coque non salés.</li><li><strong>À privilégier :</strong> féculents complets au moins une fois/jour, huiles de colza, noix et olive.</li><li><strong>À alterner :</strong> poisson 2 fois/semaine dont un gras ; produits laitiers 2 fois/jour.</li><li><strong>À limiter :</strong> viande hors volaille à 500 g/semaine et charcuterie à 150 g/semaine, produits très sucrés ou salés. L’eau est la boisson de référence.</li></ul></details></div>
     <div class="carte reperes"><h2>Repères PNNS de la semaine</h2><ul>
@@ -571,7 +581,7 @@ function rendreBilan() {
       ${repere(charcG <= REF.reperes.charcuterie_g_max_par_semaine, `Charcuterie : ${Math.round(charcG)} g/personne (max ${REF.reperes.charcuterie_g_max_par_semaine} g)`)}
       ${repere(budget <= profil.budget, `Budget estimé : ${eur(budget)} (cible ${eur(profil.budget)})`)}
     </ul>
-    <p class="note">Les occasions sont des portions par personne : 4 portions pour 2 = 1 dîner et 1 déjeuner. Catégorie végétarienne ≠ présence garantie de légumineuses. Un bilan incomplet ne permet pas de conclure à une carence. Aucun complément alimentaire conseillé automatiquement.</p></div>` + carteBilanV5();
+    <details class="plus"><summary>Comment lire ces repères</summary><p class="note">Les occasions sont des portions par personne : 4 portions pour 2 = 1 dîner et 1 déjeuner. Catégorie végétarienne ≠ présence garantie de légumineuses. Un bilan incomplet ne permet pas de conclure à une carence. Aucun complément alimentaire conseillé automatiquement.</p></details></div>` + carteBilanV5();
 }
 
 const RAYON_ORDRE = ["fruits_legumes", "boucherie", "poissonnerie", "charcuterie", "cremerie", "boulangerie", "feculents", "epicerie"];
@@ -655,21 +665,21 @@ function rendreCourses() {
   for (const r of ordre) {
     if (!rayons[r]) continue;
     html += `<h3 class="rayon-titre">${noms[r]}</h3>` + rayons[r].sort((a, b) => a[1].nom.localeCompare(b[1].nom))
-      .map(([k, v]) => `<div class="ligne-course ${coches.includes(k)?"barree":""}" data-cle="${k}"><label><input type="checkbox" data-course="${k}" ${coches.includes(k)?"checked":""}> ${v.nom}</label><span class="qte">${esc(quantiteIngredient(k,v.g))} · ~${eur(v.prix)}${ACHATS[k]?`<small class="note note-achat">${esc(noteAchat(k))}</small>`:""}</span></div>`).join("");
+      .map(([k, v]) => `<div class="ligne-course ${coches.includes(k)?"barree":""}" data-cle="${k}"><label><input type="checkbox" data-course="${k}" ${coches.includes(k)?"checked":""}> ${v.nom}</label><span class="qte">${esc(quantiteIngredient(k,v.g))} · ~${eur(v.prix)}${ACHATS[k]?`<details class="info-achat"><summary aria-label="Précision d'achat">i</summary><small class="note note-achat">${esc(noteAchat(k))}</small></details>`:""}</span></div>`).join("");
   }
   const manuels = coursesManuelles();
   if (manuels.length) html += `<h3 class="rayon-titre">${noms.manuel}</h3>` + manuels.map((m, i) =>
     `<div class="ligne-course"><span>${esc(m)}</span><button class="petit" data-act="supprManuel" data-idx="${i}">Retirer</button></div>`).join("");
   $("#vue-courses").innerHTML = `<div class="carte">
     <h2>Liste de courses — semaine du ${semaine.toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}</h2>
-    <p class="note">Quantités pour ${profil.portionsParRecette} portions par recette.</p>
+    <p class="note">Pour ${profil.portionsParRecette} portions par recette.</p>
     <div class="export-courses">
       <button class="petit" type="button" data-act="copierListe">Copier la liste</button>
       ${partageDisponible() ? `<button class="petit" type="button" data-act="partagerListe">Partager</button>` : ""}
-      <p class="note statut" id="statutExport" role="status">Seuls les articles non cochés sont exportés, prêts à coller dans une appli de courses ou un message.</p>
+      <p class="note statut" id="statutExport" role="status"></p>
       <textarea id="zoneRepli" class="zone-repli" rows="8" readonly hidden aria-label="Texte de la liste affiché quand la copie automatique est refusée"></textarea>
     </div>
-    <details class="plus"><summary>Hypothèses de la liste</summary><ul><li>Nouvelle liste chaque semaine (les anciennes restent consultables), regroupée par rayon.</li><li>Produits avec os ou coquilles : le poids d’achat estimé est distingué de la chair utilisée au bilan.</li><li>Prix : hypothèses indicatives, pas relevés en magasin ; les conditionnements réels peuvent faire varier le total.</li></ul></details>
+    <details class="plus"><summary>Hypothèses de la liste</summary><ul><li>Seuls les articles non cochés sont copiés ou partagés.</li><li>Nouvelle liste chaque semaine (les anciennes restent consultables), regroupée par rayon.</li><li>Produits avec os ou coquilles : le poids d’achat estimé est distingué de la chair utilisée au bilan.</li><li>Prix : hypothèses indicatives, pas relevés en magasin ; les conditionnements réels peuvent faire varier le total.</li></ul></details>
     ${html}
     <p class="total-courses">Total estimé des menus et compléments choisis : ${eur(total)}<br><small class="note">Articles manuels non chiffrés et hors bilan nutritionnel.</small></p>
     <form class="ajout" id="formAjout"><label class="sr-only" for="ajoutTxt">Article manuel</label><input id="ajoutTxt" maxlength="200" placeholder="Ajouter un article (ex. café, papier cuisson)…" required><button>Ajouter</button></form>
@@ -685,7 +695,7 @@ function rendreProfil() {
   const materiels = ["four", "poele", "casserole", "cocotte", "sauteuse", "wok", "mixeur", "cuit_vapeur", "gril", "plancha", "saladier", "raclette"];
   $("#vue-profil").innerHTML = `<div class="carte">
     <h2>Foyer</h2>
-    <p class="note">Réglages gardés sur cet appareil, sans compte. Allergies et aliments à éviter : onglet Semaine, avant de générer.</p>
+    <p class="note">Réglages gardés sur cet appareil.</p>
     <div class="champ"><label for="nbPers">Nombre de personnes</label>
       <input type="number" id="nbPers" min="1" max="8" value="${profil.personnes.length}"></div>
     <div class="champ"><label for="nbPortions">Portions cuisinées par recette (dîner + restes)</label>
@@ -1067,9 +1077,10 @@ function carteBilanV5() {
   const ligne = (lbl, v, unit) => `<li>${lbl} : ${v === null ? "<strong>non calculable</strong> (composition incomplète)" : "~" + v + " " + unit + " <small>(estimation, cru/cuit non résolu)</small>"}</li>`;
   const details = profil.sante.includes("dt1") ? `<h3>Composition par portion prévue</h3><ul>${plats.map((p,i) => `<li>${esc(recettes[i].n)} : glucides ${p.gluc===null?"—":"~"+fmt(p.gluc,"g")} ; sucres ${p.sucres===null?"—":"~"+fmt(p.sucres,"g")} ; graisses saturées ${p.ags===null?"—":"~"+fmt(p.ags,"g")} <small>(estimation cru/cuit)</small></li>`).join("")}</ul><p class="note">« — » signifie non calculable. Ces estimations ne servent pas à doser un traitement. Peu de sucres ne signifie pas peu de glucides, ni une réponse glycémique favorable. Consulte les étiquettes et ton équipe soignante.</p>` : "";
   return `<div class="carte bilan-v5"><h2>Composition moyenne des plats</h2>
-    <p class="note"><strong>Toutes les valeurs ci-dessous sont des estimations</strong> : compositions déclarées par portion de plat, états cru/cuit et rendements non résolus, pertes de cuisson non modélisées. Pas par journée, pas pour l'ensemble de l'alimentation. Les restes correspondent à d'autres portions du même plat. Les compléments facultatifs sont comptés dans le bilan complet ci-dessus, pas dans cette moyenne des plats.</p>
+    <p class="note"><strong>Estimations</strong>, pas un avis médical.</p>
+    <details class="plus"><summary>Comment sont calculées ces valeurs</summary><p class="note"><strong>Toutes les valeurs sont des estimations</strong> : compositions déclarées par portion de plat, états cru/cuit et rendements non résolus, pertes de cuisson non modélisées. Pas par journée, pas pour l'ensemble de l'alimentation. Les restes correspondent à d'autres portions du même plat. Les compléments facultatifs sont comptés dans le bilan complet ci-dessus, pas dans cette moyenne des plats.</p></details>
     <ul>${ligne("Énergie",d.kcal_mean,"kcal/portion")}${ligne("Graisses saturées",d.ags_e_ratio,"% de l'énergie des plats")}${ligne("Fibres",d.fibres_mean,"g/portion")}${ligne("Sel",d.sel_mean,"g/portion")}</ul>
-    <p class="note">${calculables} plat(s) sur ${recettes.length} avec les huit valeurs de composition disponibles. Aucune somme partielle ne remplace une valeur non calculable. Les états cru/cuit et les correspondances entre ingrédients et aliments de référence restent des sources d'incertitude. Aucun seuil médical ni classement santé n'est appliqué ici.</p>${details}</div>`;
+    <details class="plus"><summary>${calculables} plat(s) sur ${recettes.length} complets : en savoir plus</summary><p class="note">Aucune somme partielle ne remplace une valeur non calculable. Les états cru/cuit et les correspondances entre ingrédients et aliments de référence restent des sources d'incertitude. Aucun seuil médical ni classement santé n'est appliqué ici.</p></details>${details}</div>`;
 }
 
 if(typeof module!=="undefined" && module.exports) module.exports={kcalPortionTexte,kcalPortionCalculable,familleVoisine,platsProches,conflitsVariete,ordreSansConflitPossible,repartirPlats,remplacementVarie,etapeAffichee,formeCulinaire,famillePlat,complements,coutComplements,contientLegumineuses,RECETTES,ING,scorePlan,genererPlan,relancerRepas,listeCourses,listeCoursesStructuree,texteListeCourses,cochesCourses,nutrimentsRecette,bilanPlan,rnpHebdoFoyer,estExclue,poolDuMois,lundiDe,isoSemaine,cleSemaine,idsComplets,coursesManuelles,repasManuels,chargerPlan,chargerProfil,rendreTout,activerVue,tailleTexte,cycleTailleTexte,libelleTailleTexte,getProfil:()=>profil,setProfil:p=>{profil=p;},getPlan:()=>plan,setPlan:p=>{plan=p;},setSemaine:d=>{semaine=lundiDe(d);},nutrimentsV5Recette,recetteClassifiable,favoris,estFavori,basculerFavori,anneauPlat,anneauHtml,carteBilanV5,FAV_BONUS,FAV_CAP};
