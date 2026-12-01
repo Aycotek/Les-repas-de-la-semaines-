@@ -926,11 +926,11 @@ function ouvrirLecteur(id, origine){
   const r=RECETTE_PAR_ID[id]; if(!r)return;
   fermerLecteur(); lecteurOrigine=origine||null;
   const etapes=(r.et||[]).map(e=>etapeAffichee(r,e));
-  const nImg=(globalThis.IMAGES_ETAPES&&IMAGES_ETAPES[id])||0;
+  const avecImg=(globalThis.IMAGES_ETAPES&&IMAGES_ETAPES[id])||[];
   let i=0, tout=false;
   const el=document.createElement("div"); el.id="lecteur"; el.className="lecteur"; el.setAttribute("role","dialog"); el.setAttribute("aria-modal","true"); el.setAttribute("aria-label","Recette : "+r.n);
   document.body.appendChild(el); document.body.classList.add("lecteur-ouvert");
-  const imageEtape=n=>{ const f=document.createElement("figure"); f.className="lecteur-image"; const src=(n>=0&&n<nImg)?`assets/etapes/${id}-${n+1}.webp`:null;
+  const imageEtape=n=>{ const f=document.createElement("figure"); f.className="lecteur-image"; const src=(n>=0&&avecImg.includes(n+1))?`assets/etapes/${id}-${n+1}.webp`:null;
     const dish=globalThis.DESSINS_PLATS&&DESSINS_PLATS[id];
     const img=document.createElement("img"); img.alt=src?`Étape ${n+1} : ${r.n}`:`Visuel : ${r.n}`; img.width=1080; img.height=648; img.decoding="async"; img.src=src||dish||""; if(!src&&!dish)return f;
     img.addEventListener("error",()=>{ if(src&&dish&&img.src.indexOf(dish)<0){img.src=dish;img.alt="Visuel : "+r.n;} else f.remove(); }); f.appendChild(img); return f; };
