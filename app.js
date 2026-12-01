@@ -427,7 +427,13 @@ const fmt = (v, u) => v == null ? "—" : (v >= 100 ? Math.round(v) : Math.round
 const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const eur = v => v.toFixed(2).replace(".", ",") + " €";
 
+function platAquarelle(r){
+ const k=r.i+"-"+((r.et&&r.et.length)||0), f=globalThis.FICHIERS_ETAPES&&FICHIERS_ETAPES[k];
+ return f?("assets/etapes/"+f):null;
+}
 function visuelPlat(r,idx) {
+ const aq=platAquarelle(r);
+ if(aq) return `<img src="${esc(aq)}" width="1080" height="648" loading="${idx<2?'eager':'lazy'}" decoding="async" alt="Plat : ${esc(r.n)}" onerror="this.onerror=null;this.src='${esc((globalThis.DESSINS_PLATS&&DESSINS_PLATS[r.i])||'')}'">`;
  const src=globalThis.DESSINS_PLATS && globalThis.DESSINS_PLATS[r.i];
  if(src){
   const photo=src.startsWith("assets/photos/");
@@ -452,6 +458,7 @@ const CREDITS_PHOTOS={
 "a59":{nom:"Arnaud 25",lic:"CC BY-SA 4.0",src:"https://commons.wikimedia.org/?curid=95670402",url:"https://creativecommons.org/licenses/by-sa/4.0/deed.fr"},
 "t28":{nom:"Helen Brudna",lic:"Licence Pexels",src:"https://www.pexels.com/photo/32649105/",url:"https://www.pexels.com/fr-fr/license/"}};
 function etiquettePlat(r) {
+ if(platAquarelle(r)) return "";
  const src=globalThis.DESSINS_PLATS && globalThis.DESSINS_PLATS[r.i];
  if(src && src.startsWith("assets/photos/")){
   const c=CREDITS_PHOTOS[r.i];
