@@ -379,8 +379,8 @@ button.petit{color:var(--bordeaux);border-color:rgba(107,29,44,.3)}
 /* lecteur v45 : défilement vertical, une étape par écran, image élargie */
 .lecteur-corps.feed{padding:0;gap:0;max-width:640px;scroll-snap-type:y mandatory;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;outline:0}
 .lecteur-etape{flex:0 0 100%;height:100%;scroll-snap-align:start;scroll-snap-stop:always;display:flex;flex-direction:column;gap:12px;padding:4px 16px 12px;overflow:hidden;position:relative}
-.lecteur .lecteur-etape .lecteur-image{margin:0 -10px;width:calc(100% + 20px);max-width:none;flex:0 0 auto}.lecteur .lecteur-etape .lecteur-image img{width:100%;max-width:none}
-.lecteur-etape .lecteur-image img{aspect-ratio:4/3;max-height:48dvh;border-radius:18px}
+.lecteur .lecteur-etape .lecteur-image{margin:0 -16px;width:calc(100% + 32px);max-width:none;flex:0 0 auto}.lecteur .lecteur-etape .lecteur-image img{width:100%;max-width:none}
+.lecteur-etape .lecteur-image img{aspect-ratio:5/3;max-height:48dvh;border-radius:0}
 .lecteur-etape .lecteur-compteur{margin-top:6px}
 .lecteur-defiler{margin:auto 0 0;text-align:center;font-size:2rem;line-height:1;color:var(--bordeaux,#6b1d2c);opacity:.55;animation:lecteur-defiler 1.6s ease-in-out infinite}
 .lecteur-fin{margin-top:auto;min-height:56px;width:100%;flex:0 0 auto}
