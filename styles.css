@@ -386,3 +386,24 @@ button.petit{color:var(--bordeaux);border-color:rgba(107,29,44,.3)}
 .lecteur-fin{margin-top:auto;min-height:56px;width:100%;flex:0 0 auto}
 @keyframes lecteur-defiler{0%,100%{transform:translateY(0)}50%{transform:translateY(6px)}}
 @media (prefers-reduced-motion:reduce){.lecteur-defiler{animation:none}}
+
+/* fin de recette v48 : écran de réussite */
+.fete{position:absolute;inset:0;z-index:5;background:var(--beige,#f5ede2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px 24px calc(24px + env(safe-area-inset-bottom));text-align:center;animation:fete-entree .35s ease-out both}
+.fete-visuel{position:relative;width:min(78vw,300px);aspect-ratio:5/3;border-radius:20px;background:#efe2d0;animation:fete-photo .6s cubic-bezier(.2,.9,.3,1.2) .05s both}
+.fete-visuel img{display:block;width:100%;height:100%;object-fit:cover;border-radius:20px}
+.fete-coche{position:absolute;right:-14px;bottom:-18px;width:64px;height:64px;filter:drop-shadow(0 2px 6px rgba(74,90,30,.35))}
+.fete-rond{fill:var(--olive,#4a5a1e);stroke:#fff;stroke-width:2.5}
+.fete-trait{fill:none;stroke:#fff;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:40;stroke-dashoffset:40;animation:fete-trace .45s ease-out .55s forwards}
+.fete-titre{margin:18px 0 0;font-size:1.6rem;color:var(--bordeaux,#6b1d2c);animation:fete-monte .4s ease-out .7s both}
+.fete-texte{margin:0;font-size:1.1rem;line-height:1.4;max-width:30ch;animation:fete-monte .4s ease-out .8s both}
+.fete-fermer{margin-top:12px;min-height:52px;min-width:180px;animation:fete-monte .4s ease-out .95s both}
+.fete-confettis{position:absolute;left:50%;top:38%;width:0;height:0;pointer-events:none}
+.fete-confettis i{position:absolute;left:0;top:0;width:9px;height:14px;border-radius:2px;opacity:0;animation:fete-conf var(--t) cubic-bezier(.15,.7,.3,1) .5s forwards}
+@keyframes fete-entree{from{opacity:0}to{opacity:1}}
+@keyframes fete-photo{from{transform:scale(.8);opacity:0}to{transform:none;opacity:1}}
+@keyframes fete-trace{to{stroke-dashoffset:0}}
+@keyframes fete-monte{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
+@keyframes fete-conf{0%{opacity:1;transform:translate(0,0) rotate(0)}70%{opacity:1}100%{opacity:0;transform:translate(var(--dx),calc(var(--dy) + 110px)) rotate(var(--r))}}
+.fete.calme,.fete.calme *{animation:none!important}
+.fete.calme .fete-trait{stroke-dashoffset:0}
+@media (prefers-reduced-motion:reduce){.fete,.fete *{animation:none!important}.fete-trait{stroke-dashoffset:0}}
