@@ -929,6 +929,33 @@ document.addEventListener("click",e=>{
 });
 
 
+/* ---------- Fin de recette : écran de réussite (photo du plat, coche tracée, confettis légers) ---------- */
+function celebrerFin(lecteur,r,id){
+  if(!lecteur||lecteur.querySelector(".fete"))return;
+  const calme=!!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const fete=document.createElement("div"); fete.className="fete"+(calme?" calme":""); fete.setAttribute("role","status");
+  const NS="http://www.w3.org/2000/svg";
+  const vis=document.createElement("div"); vis.className="fete-visuel";
+  const dish=globalThis.DESSINS_PLATS&&DESSINS_PLATS[id];
+  if(dish){const im=document.createElement("img"); im.src=dish; im.alt=""; im.width=1080; im.height=648; im.addEventListener("error",()=>im.remove()); vis.appendChild(im);}
+  const sv=document.createElementNS(NS,"svg"); sv.setAttribute("viewBox","0 0 52 52"); sv.setAttribute("class","fete-coche"); sv.setAttribute("aria-hidden","true");
+  const c=document.createElementNS(NS,"circle"); c.setAttribute("cx","26"); c.setAttribute("cy","26"); c.setAttribute("r","24"); c.setAttribute("class","fete-rond");
+  const p=document.createElementNS(NS,"path"); p.setAttribute("d","M14 27l8 8 16-17"); p.setAttribute("class","fete-trait");
+  sv.append(c,p); vis.appendChild(sv); fete.appendChild(vis);
+  const h=document.createElement("h2"); h.className="fete-titre"; h.textContent="C'est prêt, bravo !"; fete.appendChild(h);
+  const t=document.createElement("p"); t.className="fete-texte"; t.textContent=r.n+". Bon appétit."; fete.appendChild(t);
+  const b=document.createElement("button"); b.type="button"; b.className="petit principal fete-fermer"; b.textContent="Fermer"; b.addEventListener("click",fermerLecteur); fete.appendChild(b);
+  if(!calme){
+    const cols=["#6b1d2c","#4a5a1e","#c9a24b","#a8566a","#8a9a4b"], g=document.createElement("div"); g.className="fete-confettis"; g.setAttribute("aria-hidden","true");
+    for(let k=0;k<36;k++){const s=document.createElement("i"), ang=(Math.PI*2*k/36)+(Math.random()-.5)*.5, d=90+Math.random()*150;
+      s.style.cssText=`--dx:${Math.round(Math.cos(ang)*d)}px;--dy:${Math.round(Math.sin(ang)*d-60)}px;--r:${Math.round(Math.random()*540-270)}deg;--t:${(1000+Math.random()*500)|0}ms;background:${cols[k%cols.length]};${k%3==0?"border-radius:50%;":""}`; g.appendChild(s);}
+    fete.appendChild(g); setTimeout(()=>g.remove(),1800);
+    try{navigator.vibrate&&navigator.vibrate(18);}catch(e){}
+  }
+  lecteur.appendChild(fete); b.focus({preventScroll:true});
+}
+
+
 /* ---------- Lecteur de recette : une étape à la fois, image si disponible ---------- */
 let lecteurOrigine=null;
 function fermerLecteur(){ const l=document.getElementById("lecteur"); if(l)l.remove(); document.body.classList.remove("lecteur-ouvert"); if(lecteurOrigine&&document.contains(lecteurOrigine))lecteurOrigine.focus(); lecteurOrigine=null; }
@@ -963,7 +990,7 @@ function ouvrirLecteur(id, origine){
         const c=document.createElement("p"); c.className="lecteur-compteur"; c.textContent=`Étape ${k+1} sur ${etapes.length}`; s.appendChild(c);
         const p=document.createElement("p"); p.className="lecteur-texte"; p.textContent=txt; s.appendChild(p);
         if(k<etapes.length-1){ const h=document.createElement("p"); h.className="lecteur-defiler"; h.setAttribute("aria-hidden","true"); h.textContent="\u2304"; s.appendChild(h); }
-        else { const fin=document.createElement("button"); fin.type="button"; fin.className="petit principal lecteur-fin"; fin.textContent="Terminé"; fin.addEventListener("click",fermerLecteur); s.appendChild(fin); }
+        else { const fin=document.createElement("button"); fin.type="button"; fin.className="petit principal lecteur-fin"; fin.textContent="Terminé"; fin.addEventListener("click",()=>celebrerFin(el,r,id)); s.appendChild(fin); }
         corps.appendChild(s); });
       const barres=el.querySelectorAll(".lecteur-prog i"), prog=el.querySelector(".lecteur-prog");
       corps.addEventListener("scroll",()=>{ { const n=Math.max(0,Math.min(etapes.length-1,Math.round(corps.scrollTop/Math.max(1,corps.clientHeight)))); if(n!==i){ i=n; barres.forEach((d,k)=>{d.className=k<=i?"fait":"";}); if(prog)prog.setAttribute("aria-valuenow",String(i+1)); } } },{passive:true});
