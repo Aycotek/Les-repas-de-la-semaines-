@@ -1123,3 +1123,7 @@ if(typeof module!=="undefined" && module.exports) module.exports={kcalPortionTex
 rendreTout();
 if (typeof navigator!=="undefined" && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 })();
+
+/* Micro-interactions : coche des courses (léger retour haptique là où il existe), favori qui rebondit */
+document.addEventListener("change",e=>{const t=e.target; if(!t||!t.dataset||!t.dataset.course||!t.checked)return; const l=t.closest(".ligne-course"); if(!l)return; l.classList.add("vient-de-cocher"); setTimeout(()=>l.classList.remove("vient-de-cocher"),700); try{navigator.vibrate&&navigator.vibrate(8);}catch(_){}});
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest('button[data-act="favori"]'); if(!b)return; const id=b.dataset.recette; setTimeout(()=>{document.querySelectorAll('button[data-act="favori"][data-recette="'+id+'"][aria-pressed="true"]').forEach(x=>{x.classList.remove("fav-pop");void x.offsetWidth;x.classList.add("fav-pop");});},60);});
