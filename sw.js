@@ -1,6 +1,6 @@
 /* Cache de l'application uniquement. Les réglages et repas restent dans le stockage du navigateur. */
 const PREFIX="repas-"+encodeURIComponent(self.registration.scope)+"-";
-const CACHE=PREFIX+"v49-micro-interactions";
+const CACHE=PREFIX+"v50-remplacer-sans-retour";
 const FICHIERS=["./","index.html","styles.css","app.js","equilibre.js","aujourdhui.js","allergenes.js","illustrations.js","dessins.js","manifest.webmanifest","data/references.js","data/ingredients.js","data/recipes-hiver.js","data/recipes-printemps.js","data/recipes-ete.js","data/recipes-automne.js","data/recipes-toute-annee.js"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(CACHE).then(c=>Promise.all(FICHIERS.map(f=>fetch(f,{cache:"reload"}).then(r=>{if(!r.ok)throw new Error(f);return c.put(f,r);})))).then(()=>self.skipWaiting())));
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith(PREFIX) && k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
