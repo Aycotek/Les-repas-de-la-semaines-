@@ -288,9 +288,12 @@ function genererPlan(mois, graine) {
   }
   return repartirPlats(meilleur||meilleurRepli);
 }
-function relancerRepas(planIds, index, mois, graine) {
-  // Remplace UN repas en recalculant l'équilibre et le budget de toute la semaine
-  const pool = poolDuMois(mois, profil.exclusions).filter(r => !planIds.includes(r.i) && remplacementVarie(planIds,index,r.i));
+function relancerRepas(planIds, index, mois, graine, exclus) {
+  // Remplace UN repas en recalculant l'équilibre et le budget de toute la semaine.
+  // exclus : plats déjà remplacés cette semaine ; sa règle (2026-12-07) : un plat remplacé
+  // ne doit jamais revenir dans la semaine. L'historique est gardé par semaine seulement.
+  const deja = Array.isArray(exclus) ? exclus : [];
+  const pool = poolDuMois(mois, profil.exclusions).filter(r => !planIds.includes(r.i) && !deja.includes(r.i) && remplacementVarie(planIds,index,r.i));
   if (!pool.length) return planIds;
   const rand = mulberry32(graine);
   let meilleur = null, meilleurScore = -1e9;
@@ -375,7 +378,14 @@ function chargerPlan() {
    // ces plats et garder le reste de la semaine, plutôt que régénérer tout le menu. Si aucun remplaçant admissible
    // n'existe, le plat est conservé et la carte affiche l'alerte « Ne convient plus à tes choix ».
    let q = p.slice();
-   for (let idx = 0; idx < q.length; idx++) if (estExclue(RECETTE_PAR_ID[q[idx]], profil.exclusions)) q = relancerRepas(q, idx, moisSemaine(), hashStr(cleSemaine() + ":correctif:" + idx));
+   for (let idx = 0; idx < q.length; idx++) if (estExclue(RECETTE_PAR_ID[q[idx]], profil.exclusions)) {
+    const sortant = q[idx];
+    let r = relancerRepas(q, idx, moisSemaine(), hashStr(cleSemaine() + ":correctif:" + idx), remplacesSemaine());
+    // Une exclusion (allergie, aliment évité) passe avant la règle des plats remplacés.
+    if (estExclue(RECETTE_PAR_ID[r[idx]], profil.exclusions)) r = relancerRepas(q, idx, moisSemaine(), hashStr(cleSemaine() + ":correctif:" + idx));
+    if (r[idx] !== sortant) memoriserRemplace(sortant);
+    q = r;
+   }
    stockage.setItem("ns_plan_" + cleSemaine(), JSON.stringify(q));
    return q;
   } } catch (e) {} }
@@ -389,6 +399,8 @@ let plan = chargerPlan();
 /* ---------- Courses ---------- */
 function coursesManuelles() { try { const a=JSON.parse(stockage.getItem("ns_courses_"+cleSemaine())||"[]"); return Array.isArray(a)?a.filter(x=>typeof x==="string").map(x=>x.slice(0,200)).slice(0,100):[]; } catch {return [];} }
 function repasManuels() { try { const a=JSON.parse(stockage.getItem("ns_repas_"+cleSemaine())||"[]"); return Array.isArray(a)?a.filter(id=>typeof id==="string" && RECETTE_PAR_ID[id]).slice(0,40):[]; } catch { return []; } }
+function remplacesSemaine() { try { const a=JSON.parse(stockage.getItem("ns_remplaces_"+cleSemaine())||"[]"); return Array.isArray(a)?a.filter(id=>typeof id==="string" && RECETTE_PAR_ID[id]).slice(0,60):[]; } catch { return []; } }
+function memoriserRemplace(id) { if(typeof id!=="string"||!RECETTE_PAR_ID[id])return; const l=remplacesSemaine(); if(!l.includes(id)){l.push(id);stockage.setItem("ns_remplaces_"+cleSemaine(),JSON.stringify(l));} }
 function idsComplets() { return [...plan,...repasManuels()]; }
 function sauverCoursesManuelles(l) { stockage.setItem("ns_courses_" + cleSemaine(), JSON.stringify(l)); }
 function complementsActifs() { return stockage.getItem("ns_complements_"+cleSemaine())==="oui"; }
@@ -812,10 +824,12 @@ document.addEventListener("click", e => {
   if (b.dataset.act === "detail") { const d = b.closest(".carte").querySelector(".repliable"); d.classList.toggle("masque"); const ouvert = !d.classList.contains("masque"); b.setAttribute("aria-expanded", String(ouvert)); b.setAttribute("aria-label", (ouvert ? "Masquer : " : "Détails : ") + (b.dataset.nom || "")); b.textContent = ouvert ? "−" : "+"; }
   if (b.dataset.act === "relancer") {
     resetCoches(); memoriserPlan();
+    const idx=+b.dataset.idx, sortant=plan[idx];
     const avant=plan.join();
-    plan = relancerRepas(plan, +b.dataset.idx, moisSemaine(), hashStr(cleSemaine() + ":" + Date.now()));
+    plan = relancerRepas(plan, idx, moisSemaine(), hashStr(cleSemaine() + ":" + Date.now()), remplacesSemaine());
+    if (plan.join()!==avant) memoriserRemplace(sortant);
     stockage.setItem("ns_plan_" + cleSemaine(), JSON.stringify(plan));
-    messageGen = plan.join()===avant?"Aucun autre plat compatible ne peut être placé ici sans ressembler au dîner voisin. Réorganise les repas ou élargis tes choix.":""; rendreTout();
+    messageGen = plan.join()===avant?"Aucun autre plat compatible ne peut être placé ici : trop proche du dîner voisin, ou déjà remplacé cette semaine (un plat remplacé ne revient pas avant la semaine prochaine). Élargis tes choix ou génère une nouvelle semaine.":""; rendreTout();
   }
   if (b.dataset.act === "supprRepas") { resetCoches(); const l=repasManuels(); l.splice(+b.dataset.idx,1); stockage.setItem("ns_repas_"+cleSemaine(),JSON.stringify(l)); rendreTout(); }
   if (b.dataset.act === "tailleTexte") { cycleTailleTexte(); focusApres = '[data-act="tailleTexte"]'; rendreTout(); }
@@ -1030,8 +1044,9 @@ function rendreTout() {
   if(plan.includes(id)){messageGen=`« ${nom} » est déjà prévu un autre jour cette semaine. Pour le servir deux fois, ajoute-le en 8e repas.`;rendreTout();return;}
   if(!remplacementVarie(plan,idx,id)){messageGen="Ce plat ressemble trop au dîner de la veille ou du lendemain (par exemple deux hachis ou parmentiers). Choisis un autre jour ou un autre plat.";rendreTout();return;}
   resetCoches();memoriserPlan();
-  const ancien=RECETTE_PAR_ID[plan[idx]].n;
+  const ancienId=plan[idx], ancien=RECETTE_PAR_ID[ancienId].n;
   plan=plan.slice();plan[idx]=id;
+  memoriserRemplace(ancienId);
   stockage.setItem("ns_plan_"+cleSemaine(),JSON.stringify(plan));
   const d=new Date(semaine);d.setDate(d.getDate()+idx);
   messageGen=`« ${nom} » remplace « ${ancien} » au dîner du ${d.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"short"})}. Courses et bilan mis à jour (le bouton Annuler permet de revenir en arrière).`;
@@ -1119,7 +1134,7 @@ function carteBilanV5() {
     <details class="plus"><summary>${calculables} plat(s) sur ${recettes.length} complets : en savoir plus</summary><p class="note">Aucune somme partielle ne remplace une valeur non calculable. Les états cru/cuit et les correspondances entre ingrédients et aliments de référence restent des sources d'incertitude. Aucun seuil médical ni classement santé n'est appliqué ici.</p></details>${details}</div>`;
 }
 
-if(typeof module!=="undefined" && module.exports) module.exports={kcalPortionTexte,kcalPortionCalculable,familleVoisine,platsProches,conflitsVariete,ordreSansConflitPossible,repartirPlats,remplacementVarie,etapeAffichee,formeCulinaire,famillePlat,complements,coutComplements,contientLegumineuses,RECETTES,ING,scorePlan,genererPlan,relancerRepas,listeCourses,listeCoursesStructuree,texteListeCourses,cochesCourses,nutrimentsRecette,bilanPlan,rnpHebdoFoyer,estExclue,poolDuMois,lundiDe,isoSemaine,cleSemaine,idsComplets,coursesManuelles,repasManuels,chargerPlan,chargerProfil,rendreTout,activerVue,tailleTexte,cycleTailleTexte,libelleTailleTexte,getProfil:()=>profil,setProfil:p=>{profil=p;},getPlan:()=>plan,setPlan:p=>{plan=p;},setSemaine:d=>{semaine=lundiDe(d);},nutrimentsV5Recette,recetteClassifiable,favoris,estFavori,basculerFavori,anneauPlat,anneauHtml,carteBilanV5,FAV_BONUS,FAV_CAP};
+if(typeof module!=="undefined" && module.exports) module.exports={kcalPortionTexte,kcalPortionCalculable,familleVoisine,platsProches,conflitsVariete,ordreSansConflitPossible,repartirPlats,remplacementVarie,etapeAffichee,formeCulinaire,famillePlat,complements,coutComplements,contientLegumineuses,RECETTES,ING,scorePlan,genererPlan,relancerRepas,remplacesSemaine,memoriserRemplace,listeCourses,listeCoursesStructuree,texteListeCourses,cochesCourses,nutrimentsRecette,bilanPlan,rnpHebdoFoyer,estExclue,poolDuMois,lundiDe,isoSemaine,cleSemaine,idsComplets,coursesManuelles,repasManuels,chargerPlan,chargerProfil,rendreTout,activerVue,tailleTexte,cycleTailleTexte,libelleTailleTexte,getProfil:()=>profil,setProfil:p=>{profil=p;},getPlan:()=>plan,setPlan:p=>{plan=p;},setSemaine:d=>{semaine=lundiDe(d);},nutrimentsV5Recette,recetteClassifiable,favoris,estFavori,basculerFavori,anneauPlat,anneauHtml,carteBilanV5,FAV_BONUS,FAV_CAP};
 rendreTout();
 if (typeof navigator!=="undefined" && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 })();
