@@ -415,6 +415,7 @@ function complements(mois=moisSemaine(),force=false) {
  return liste;
 }
 function coutComplements(force=false){return complements(moisSemaine(),force).reduce((sum,[k,g])=>sum+ING[k].prixKg*g/1000,0);}
+function coutPanier() { return Object.values(listeCourses()).reduce((s, v) => s + v.prix, 0); }
 function listeCourses() {
   const echelle = profil.portionsParRecette / 4; // recettes écrites pour 4 portions
   const agg = {};
@@ -427,6 +428,11 @@ function listeCourses() {
     }
   }
   for(const [k,g] of complements()){const ing=ING[k];if(!agg[k])agg[k]={nom:ing.nom,rayon:ing.rayon,g:0,prix:0};agg[k].g+=g;agg[k].prix+=ing.prixKg*g/1000;}
+  // Le panier réel : pots, flacons et bouteilles s'achètent en entier, pas au gramme utilisé.
+  for (const [k, v] of Object.entries(agg)) {
+    const c = (globalThis.CONDITIONNEMENTS || {})[k];
+    if (c && v.g > 0) { v.paquets = Math.ceil(v.g / c[0] - 1e-9); v.prix = v.paquets * c[1]; }
+  }
   return agg;
 }
 
@@ -477,8 +483,9 @@ function rendreSemaine() {
   const classeAnim = animer ? " anime" : ""; animer = false;
   $("#semLabel").textContent = "Semaine du " + semaine.toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
   let budget = 0;
+  budget = coutPanier();
   const cartes = plan.map((id, idx) => {
-    const r = RECETTE_PAR_ID[id]; const dateDiner=new Date(semaine);dateDiner.setDate(dateDiner.getDate()+idx);const dateRestes=new Date(dateDiner);dateRestes.setDate(dateRestes.getDate()+1); budget += coutRecette(r) * profil.portionsParRecette / 4;
+    const r = RECETTE_PAR_ID[id]; const dateDiner=new Date(semaine);dateDiner.setDate(dateDiner.getDate()+idx);const dateRestes=new Date(dateDiner);dateRestes.setDate(dateRestes.getDate()+1);
     const tps = (r.p || 0) + (r.c || 0);
     const long = tps > 60;
     const manque = (r.mat || []).filter(m => !profil.materiel.includes(m));
@@ -519,9 +526,9 @@ function rendreSemaine() {
   const avertissementVariete=conflitsOrdre.length?`<div class="carte" role="status"><h2>Varier les jours</h2><p>Deux plats de même famille se suivent dans cette semaine enregistrée. ${ordreSansConflitPossible(plan)?"Tu peux réorganiser les mêmes repas, sans changer les courses ni le bilan.":"Avec cette sélection, il est impossible de tous les espacer. Remplace un plat ou élargis tes choix ; aucun repas n'a été changé automatiquement."}</p><button class="petit" type="button" data-act="repartir">Réorganiser les mêmes repas</button></div>`:"";
   const noteVariete=`<details class="plus"><summary>Comment la semaine est composée</summary><ul class="note-liste"><li>Les plats d'une même famille (hachis et parmentiers, currys, soupes…) sont espacés d'un jour quand les choix le permettent.</li><li>Deux plats de même famille peuvent revenir plus tard dans la semaine.</li><li>Les déjeuners de restes restent prévus le lendemain.</li></ul></details>`;
   $("#vue-semaine").innerHTML = rendreHero() + avertissementVariete +
-    `<div class="bandeau-budget"><span>Budget estimé des menus</span>
+    `<div class="bandeau-budget"><span>Budget estimé des courses</span>
      <span class="montant ${budget > profil.budget ? "ko" : "ok"}">${eur(budget)}</span></div>` + noteVariete + `<div class="liste-repas${classeAnim}">` + cartes + `</div>` +
-    `<div class="carte complements"><h2>Compléter les repas, pas seulement le plat</h2><p class="note">Facultatif : par portion, 150 g de fruit de saison, 125 g de yaourt nature, 10 g d'amandes ; restes déjà inclus. Exclus si produits laitiers ou fruits à coque cochés dans Allergies et exclusions.</p><button class="petit" id="toggleComplements">${complementsActifs()?"Retirer les compléments":"Ajouter ces compléments à la semaine"}</button>${complementsActifs()?`<p class="note">Inclus dans les courses, le coût et le bilan : ${[...new Set(complements().map(([k])=>ING[k].nom))].join(", ")}. Coût indicatif : ${eur(coutComplements())}. Le bilan reste partiel, surtout pour la vitamine D.</p>`:`<p class=note>Aucun ajout dans les courses ou le bilan tant que tu n’as pas choisi de les inclure. Coût supplémentaire indicatif : ${eur(coutComplements(true))}. ${budget+coutComplements(true)>profil.budget?"Attention : le total dépasserait le budget cible, même avec les prix indicatifs.":""}</p>`}</div><div class="carte ajout-plat"><h2>Ajouter un plat au menu</h2><p class="note"><strong>Remplacer</strong> un dîner prévu (la semaine reste à 7) ou <strong>ajouter un 8e repas</strong> quand tu reçois. Courses, coût et bilan suivent.</p><form id="formRepas" class="ajout"><label for="filtreRepas" class="sr-only">Chercher un plat</label><input id="filtreRepas" type="search" maxlength="40" placeholder="Chercher un plat (ex. curry, saumon)…" autocomplete="off"><label for="ajoutRepas" class="sr-only">Plat à ajouter</label><select id="ajoutRepas">${optionsRepas("")}</select><fieldset class="choix-ajout"><legend>Remplacer ou ajouter ?</legend><label class="choix"><input type="radio" name="modeAjout" value="remplacer" checked> Remplacer un dîner prévu</label><label class="choix-cible" for="cibleRemplacement"><span class="sr-only">Dîner à remplacer</span><select id="cibleRemplacement">${optionsRemplacement()}</select></label><label class="choix"><input type="radio" name="modeAjout" value="huitieme"> Ajouter un 8e repas (exception, quand tu reçois)</label></fieldset><button>Ajouter ce plat</button></form>${repasManuels().length ? `<div class="repas-plus"><h3>Repas en plus cette semaine</h3><p class="note">Chaque repas en plus est une recette entière de ${profil.portionsParRecette} portions : il s'ajoute aux 7 dîners dans les courses, le coût et le bilan.</p>${repasManuels().map((id,i)=>`<p class="ligne-repas-plus">${esc(RECETTE_PAR_ID[id].n)} <button class="petit" data-act="supprRepas" data-idx="${i}">Retirer le repas</button></p>`).join("")}</div>` : ""}</div><details class="plus"><summary>Hypothèses de l'app</summary><ul class="note-liste"><li>Saison favorisée pour ${REF.mois[mois - 1]} (France métropolitaine), sans exclusion stricte des autres saisons.</li><li>Prix indicatifs, pas des prix magasin ; 2 personnes par défaut.</li><li>Composition selon correspondances CIQUAL (états cru/cuit variables), pertes de cuisson non modélisées.</li><li>Budget : hypothèses indicatives, quantités utilisées, pas un panier magasin.</li></ul></details>` +
+    `<div class="carte complements"><h2>Compléter les repas, pas seulement le plat</h2><p class="note">Facultatif : par portion, 150 g de fruit de saison, 125 g de yaourt nature, 10 g d'amandes ; restes déjà inclus. Exclus si produits laitiers ou fruits à coque cochés dans Allergies et exclusions.</p><button class="petit" id="toggleComplements">${complementsActifs()?"Retirer les compléments":"Ajouter ces compléments à la semaine"}</button>${complementsActifs()?`<p class="note">Inclus dans les courses, le coût et le bilan : ${[...new Set(complements().map(([k])=>ING[k].nom))].join(", ")}. Coût indicatif : ${eur(coutComplements())}. Le bilan reste partiel, surtout pour la vitamine D.</p>`:`<p class=note>Aucun ajout dans les courses ou le bilan tant que tu n’as pas choisi de les inclure. Coût supplémentaire indicatif : ${eur(coutComplements(true))}. ${budget+coutComplements(true)>profil.budget?"Attention : le total dépasserait le budget cible, même avec les prix indicatifs.":""}</p>`}</div><div class="carte ajout-plat"><h2>Ajouter un plat au menu</h2><p class="note"><strong>Remplacer</strong> un dîner prévu (la semaine reste à 7) ou <strong>ajouter un 8e repas</strong> quand tu reçois. Courses, coût et bilan suivent.</p><form id="formRepas" class="ajout"><label for="filtreRepas" class="sr-only">Chercher un plat</label><input id="filtreRepas" type="search" maxlength="40" placeholder="Chercher un plat (ex. curry, saumon)…" autocomplete="off"><label for="ajoutRepas" class="sr-only">Plat à ajouter</label><select id="ajoutRepas">${optionsRepas("")}</select><fieldset class="choix-ajout"><legend>Remplacer ou ajouter ?</legend><label class="choix"><input type="radio" name="modeAjout" value="remplacer" checked> Remplacer un dîner prévu</label><label class="choix-cible" for="cibleRemplacement"><span class="sr-only">Dîner à remplacer</span><select id="cibleRemplacement">${optionsRemplacement()}</select></label><label class="choix"><input type="radio" name="modeAjout" value="huitieme"> Ajouter un 8e repas (exception, quand tu reçois)</label></fieldset><button>Ajouter ce plat</button></form>${repasManuels().length ? `<div class="repas-plus"><h3>Repas en plus cette semaine</h3><p class="note">Chaque repas en plus est une recette entière de ${profil.portionsParRecette} portions : il s'ajoute aux 7 dîners dans les courses, le coût et le bilan.</p>${repasManuels().map((id,i)=>`<p class="ligne-repas-plus">${esc(RECETTE_PAR_ID[id].n)} <button class="petit" data-act="supprRepas" data-idx="${i}">Retirer le repas</button></p>`).join("")}</div>` : ""}</div><details class="plus"><summary>Hypothèses de l'app</summary><ul class="note-liste"><li>Saison favorisée pour ${REF.mois[mois - 1]} (France métropolitaine), sans exclusion stricte des autres saisons.</li><li>Prix indicatifs, pas des prix magasin ; 2 personnes par défaut. Le budget compte les pots, flacons et bouteilles en entier (épices, huile, sel, herbes), comme au magasin ; il reste une estimation.</li><li>Composition selon correspondances CIQUAL (états cru/cuit variables), pertes de cuisson non modélisées.</li><li>Budget : panier estimé avec conditionnements entiers pour les produits de base ; prix indicatifs, pas relevés en magasin.</li></ul></details>` +
     `<div class="carte lisibilite"><p class="note lisibilite-ligne"><strong>Lisibilité</strong> — réglage gardé sur cet appareil : <button class="petit" type="button" data-act="tailleTexte" aria-describedby="tailleTexteEtat">${tailleTexte()===150?"Revenir à la taille normale":"Agrandir le texte"}</button> <span id="tailleTexteEtat" role="status">${libelleTailleTexte()}</span></p></div>`;
 }
 
@@ -544,13 +551,12 @@ function rendreBilan() {
     for (const [cle] of NUTRIMENTS) tot[cle] += t[cle] * echelle;
     viandeG += grammesParSemaine(r, VIANDE_ROUGE) * echelle / profil.personnes.length;
     charcG += grammesParSemaine(r, CHARCUTERIE) * echelle / profil.personnes.length;
-    budget += coutRecette(r) * echelle;
     const parPers = profil.portionsParRecette / profil.personnes.length; // occasions de consommation par personne
     if (r.t === "poisson_maigre" || r.t === "poisson_gras") poissonOcc += parPers;
     if (r.t === "poisson_gras") grasOcc += parPers;
     if (r.t === "legumineuses" || r.t === "vege") legumOcc += parPers;
   }
-  const avecComplements=bilanPlan();for(const [cle]of NUTRIMENTS)tot[cle]=avecComplements.tot[cle];manquants=avecComplements.manquants;budget+=coutComplements();
+  const avecComplements=bilanPlan();for(const [cle]of NUTRIMENTS)tot[cle]=avecComplements.tot[cle];manquants=avecComplements.manquants;budget=coutPanier();
   const rnp = rnpHebdoFoyer();
   const legumesOcc = idsComplets().filter(id=>contientLegumineuses(RECETTE_PAR_ID[id])).length * profil.portionsParRecette / profil.personnes.length;
   const absents = bilanPlan().absents;
@@ -1023,7 +1029,7 @@ document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&document.getElemen
 
 function rendreTout() {
  rendreAujourdhui(); rendreSemaine(); rendreBilan(); rendreCourses(); rendreProfil();
- const total=idsComplets().reduce((t,id)=>t+coutRecette(RECETTE_PAR_ID[id])*profil.portionsParRecette/4,0)+coutComplements();
+ const total=coutPanier();
  $(".montant").textContent=eur(total);$(".montant").classList.toggle("ko",total>profil.budget);$(".montant").classList.toggle("ok",total<=profil.budget);
  $("#toggleComplements").addEventListener("click",()=>{stockage.setItem("ns_complements_"+cleSemaine(),complementsActifs()?"non":"oui");resetCoches();rendreTout();});
  $("#formRepas").addEventListener("submit",e=>{

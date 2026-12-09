@@ -27,6 +27,8 @@
 - Les prix (`prixKg`) sont des **hypothèses indicatives** par ordre de grandeur pour le commerce alimentaire français, fixés à la main pour la planification ; ils ne constituent **pas** un relevé de prix empirique ni une moyenne observée.
 - Ce ne sont **pas des prix magasin** : ils ne proviennent d'aucune API officielle d'enseigne et varient selon le magasin, la marque et le conditionnement. Le « budget » affiché est une aide à la décision, pas une garantie qu'un panier réel atteindra ce montant.
 
+- **Conditionnements (`data/conditionnements.js`)** : depuis le 2026-12-09, le budget et la liste de courses comptent les épices, huiles, sel, sucre, farine, sauces, herbes fraîches, ail, œufs, lait, etc. en unités entières (pot, flacon, bouteille), comme au magasin. Tailles et prix d'unité : hypothèses d'ordre de grandeur, non relevées en magasin. Motif : l'ancien budget ne comptait que les grammes utilisés (58,62 € affichés contre environ 40 € de plus payés en caisse chez un utilisateur). Une simulation sur 2000 semaines tirées au hasard donne environ 65 € (grammes utilisés) contre environ 105 € (unités entières).
+
 ## Recettes
 
 - Les 200 recettes sont des rédactions originales (quantités, étapes) écrites pour cette application, inspirées de la cuisine familiale française et méditerranéenne. Aucune recette n'est copiée d'un service tiers (pas de contenu Jow, Yuka ou autre).
