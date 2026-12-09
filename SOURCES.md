@@ -24,6 +24,8 @@
 
 ## Prix
 
+- **Recalage du 2026-12-09 (Open Prices)** : 78 prix/kg et 15 conditionnements ont été recalés sur Open Prices (https://prices.openfoodfacts.org, relevés de tickets par des contributeurs, magasins en France, depuis 2025-06-01, médiane, E.Leclerc retenu quand au moins 5 relevés). Ce sont des relevés réels mais d'échantillons de produits variés (bio, marques, formats) : à lire comme un ordre de grandeur. Environ 40 ingrédients (bœuf haché, crème fraîche, parmesan, dinde, colin, porc, tofu, pain complet, etc.) n'ont pas de relevé exploitable et gardent des estimations. Correction d'un bug : le bouillon (grammes de liquide préparé) était compté comme un pot de 100 g, ce qui ajoutait ~10 €/semaine à tort ; il est maintenant compté en boîte de cubes (12 L). Simulation de 3000 semaines de saison : ~101 € (p10 86, p90 116) en paquets entiers, ~73 € au gramme utilisé.
+
 - Les prix (`prixKg`) sont des **hypothèses indicatives** par ordre de grandeur pour le commerce alimentaire français, fixés à la main pour la planification ; ils ne constituent **pas** un relevé de prix empirique ni une moyenne observée.
 - Ce ne sont **pas des prix magasin** : ils ne proviennent d'aucune API officielle d'enseigne et varient selon le magasin, la marque et le conditionnement. Le « budget » affiché est une aide à la décision, pas une garantie qu'un panier réel atteindra ce montant.
 
